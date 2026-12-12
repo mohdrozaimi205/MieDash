@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             settings.allowUniversalAccessFromFileURLs = true // benarkan sambung ke agent laptop
             settings.mediaPlaybackRequiresUserGesture = false
+            settings.textZoom = 100                    // abaikan saiz font sistem supaya muat skrin
             webViewClient = WebViewClient()
             webChromeClient = WebChromeClient()
         }
