@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- skrin dashboard -->
+    <path android:fillColor="#5CC8F0" android:pathData="M30,36h48a4,4 0 0 1 4,4v28a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4V40a4,4 0 0 1 4,-4z"/>
+    <path android:fillColor="#0F1D33" android:pathData="M33,43h20v8H33zM33,55h6v12h-6zM42,59h6v8h-6zM51,52h6v15h-6zM62,42h14v26H62z"/>
+</vector>

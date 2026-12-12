@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MieDash</title>
+<meta name="claude:search" content="Dashboard skrin tablet mendatar dengan jam besar, tarikh, cuaca semasa dan ramalan setiap jam, statistik pemproses, memori dan grafik laptop, serta bar kawalan media. Panel gelap di kanan ada senarai to-do dan kalendar bulanan. Ada mod siang dan malam, dwibahasa BM dan English, seperti smart display atau desk dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky1:#eaf4ff;--sky2:#c9e2f8;--sky3:#b4d5f2;--ink:#0b1626;--mute:#5a6b80;--navy:#0f1d33;--navy2:#1b2c47;--side:#0f1d33;--acc:#5cc8f0;--pill:#ffffffcc;--fill:#8fd3f5;--barbg:#ffffff80;--barfg:#1736a8;--box:#fff;--line:#d6e2ef;--soft:#e8eef5;--media:#0f1d33}
+:root[data-mode=night]{color-scheme:dark;--sky1:#14284a;--sky2:#0d1d38;--sky3:#091528;--ink:#eef4ff;--mute:#93a6c2;--pill:#ffffff14;--fill:#2f7fb3;--barbg:#ffffff1f;--barfg:#7cc4ff;--side:#08111f;--navy2:#16243b;--box:#13213a;--line:#2a3c5a;--soft:#1f3150;--media:#ffffff17}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#05080e;color:var(--ink);font:16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+.main,.side,.st,.box{transition:background .6s,color .6s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* Saiz asas: Honor Pad X8 landskap ≈ 1280×800 (CSS px). Muat satu skrin, tiada skrol. */
+.wrap{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:min(14px,1.8vh);padding:max(min(14px,1.8vh),env(safe-area-inset-top)) max(min(14px,1.8vh),env(safe-area-inset-right)) max(min(14px,1.8vh),env(safe-area-inset-bottom)) max(min(14px,1.8vh),env(safe-area-inset-left))}
+.main{position:relative;overflow:hidden;border-radius:26px;background:linear-gradient(170deg,var(--sky1),var(--sky2) 70%,var(--sky3));padding:clamp(16px,3.6vh,34px) clamp(18px,2.6vw,34px);display:flex;flex-direction:column;justify-content:space-between;gap:min(16px,2vh)}
+.rain{position:absolute;inset:0;pointer-events:none;opacity:.3;background-image:repeating-linear-gradient(100deg,transparent 0 46px,#fff 46px 47px,transparent 47px 92px);background-size:200px 200px;animation:fall 1.2s linear infinite}
+.rain.off{display:none}
+@keyframes fall{to{background-position:-30px 200px}}
+.top{position:relative;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.clock{font-size:min(11vw,19vh);font-weight:800;letter-spacing:-.05em;line-height:.9}
+.date{margin-top:min(12px,1.5vh);font-size:clamp(15px,2.4vh,21px);font-weight:600}
+.wx{text-align:right}
+.temp{font-size:min(5.5vw,9vh);font-weight:600;line-height:1;letter-spacing:-.03em}
+.cond{font-weight:700;font-size:15px;margin-top:6px}
+.hl{color:var(--mute);font-size:14px}
+.src{color:var(--mute);font-size:13px;margin-top:min(22px,2.6vh)}
+</style>
+<div class="wrap">
+<section class="main">
+<div class="rain off" id="rain"></div>
+<div class="top">
+ <div><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+ <div class="wx"><div class="temp" id="temp">--°</div><div class="cond" id="cond"></div><div class="hl" id="hl"></div><div class="src" id="src"></div></div>
+</div>
+
+<style>
+.fc{position:relative;color:var(--ink)}
+#line{width:100%;height:min(84px,10vh);display:block}
+.hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:4px;text-align:center}
+.bar{height:min(96px,11vh);width:14px;margin:0 auto;border-radius:8px;background:var(--barbg);display:flex;align-items:flex-end;overflow:hidden}
+.bar i{display:block;width:100%;background:var(--barfg);border-radius:8px}
+.hours b{display:block;font-size:13px;font-weight:700;margin-top:5px}
+.hours small{display:block;font-size:13px;color:var(--mute)}
+</style>
+<div class="fc">
+ <svg id="line"></svg>
+ <div class="hours" id="hours"></div>
+</div>
+
+<style>
+.low{position:relative;display:flex;flex-direction:column;gap:min(12px,1.5vh)}
+.bar2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--pill);border-radius:999px;padding:4px}
+.seg button{min-height:40px;min-width:92px;border:0;border-radius:999px;background:none;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;padding:0 14px}
+.seg button.on{background:var(--navy);color:#fff}
+:root[data-mode=night] .seg button.on{background:var(--acc);color:var(--navy)}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa6b6}
+.dot.ok{background:#22c55e}.dot.bad{background:#ef4444}
+.status{font-size:14px;color:var(--mute);font-weight:600;flex:1}
+.gear{width:44px;height:44px;border:0;border-radius:50%;background:var(--pill);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
+.gear svg{width:22px;height:22px;fill:currentColor}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats.off .st{opacity:.5}
+.st{position:relative;overflow:hidden;background:var(--pill);border-radius:22px;padding:min(12px,1.5vh) 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.st .f{position:absolute;inset:0 auto 0 0;background:var(--fill);opacity:.55;transition:width .8s}
+.st div,.st strong{position:relative}
+.st span{display:block;font-weight:700;font-size:15px}
+.st small{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st strong{font-size:clamp(20px,3.4vh,28px);font-weight:700}
+.media{display:flex;align-items:center;gap:6px;background:var(--media);border-radius:999px;padding:min(8px,1vh)}
+.media button{flex:1;min-height:min(48px,6vh);min-width:44px;border:0;border-radius:999px;background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center}
+.media button:hover{background:#ffffff14}
+.media button:focus-visible,.seg button:focus-visible,.gear:focus-visible{outline:3px solid var(--acc)}
+.media .play{background:var(--acc);color:var(--navy)}
+.media .lock{flex:1.6;display:flex;gap:8px;justify-content:center;font-weight:700;font-size:15px}
+.media svg{width:22px;height:22px;fill:currentColor}
+.sep{width:1px;height:28px;background:#ffffff26}
+</style>
+<div class="low">
+<div class="bar2">
+ <div class="seg"><button data-k="L" class="on"><span class="dot" id="dL"></span>Laptop L</button><button data-k="D"><span class="dot" id="dD"></span>Laptop D</button></div>
+ <div class="status" id="status"></div>
+ <button class="gear" id="modeBtn" aria-label="Siang / malam"><svg viewBox="0 0 24 24" id="modeIc"></svg></button>
+ <button class="gear" id="gear" aria-label="Tetapan"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</div>
+<div class="stats off" id="stats"></div>
+<div class="media">
+ <button aria-label="prev"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+ <button class="play" aria-label="play"><svg viewBox="0 0 24 24" id="pi"><path d="M7 5v14l11-7z"/></svg></button>
+ <button aria-label="next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+ <span class="sep"></span>
+ <button aria-label="volume down"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 11h6v2h-6z"/></svg></button>
+ <button aria-label="volume up"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM18 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
+ <button aria-label="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l1.4-1.4L19.5 9.7l2.1-2.1L23 9l-2.1 2.1L23 13.2l-1.4 1.4-2.1-2.1-2.1 2.1L16 13.2l2.1-2.1z"/></svg></button>
+ <button class="lock" aria-label="lock"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg><span data-i="lock">Kunci PC</span></button>
+</div>
+</div>
+</section>
+
+<style>
+.side{background:var(--side);color:#fff;border-radius:26px;padding:min(20px,2.5vh) 20px;display:flex;flex-direction:column;gap:min(14px,1.8vh);overflow:hidden}
+.side h2{margin:0;font-size:20px;font-weight:800}
+.add{display:flex;align-items:center;background:var(--navy2);border-radius:999px;padding:4px 4px 4px 16px}
+.add input{flex:1;background:none;border:0;color:#fff;font-size:16px;min-height:42px;outline:none}
+.add input::placeholder{color:#9fb0c8}
+.add button{width:40px;height:40px;border:0;border-radius:50%;background:var(--acc);color:var(--navy);font-size:24px;font-weight:700;cursor:pointer}
+.todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1;min-height:60px}
+.todo li{display:flex;align-items:center;gap:10px;padding:7px 4px;font-weight:600;font-size:15px}
+.todo .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #cfd8e6;background:none;cursor:pointer;padding:0}
+.todo li.done span{text-decoration:line-through;opacity:.45}
+.todo li.done .ck{background:var(--acc);border-color:var(--acc)}
+.todo .x{margin-left:auto;background:none;border:0;color:#7f8ea6;cursor:pointer;font-size:18px;width:32px;height:32px}
+.empty{color:#7f8ea6;font-size:14px;padding:6px 4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:min(4px,.5vh) 0;font-size:13px;font-weight:700}
+.cal .h{color:#9fb0c8;font-weight:600}
+.cal span{display:grid;place-items:center;height:min(28px,3.6vh)}
+.cal .now{background:var(--acc);color:var(--navy);border-radius:50%;width:min(28px,3.6vh);margin:auto}
+.mon{font-size:14px;color:#9fb0c8;font-weight:600}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 6px 20px #0006;z-index:20}
+.toast.on{opacity:1;transform:translateX(-50%)}
+/* Skrin kecil / potret: susun menegak dan boleh skrol */
+@media(max-width:820px),(orientation:portrait){.wrap{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr)}.wx{text-align:left}.clock{font-size:min(22vw,150px)}.temp{font-size:min(12vw,72px)}.hours{grid-template-columns:repeat(6,minmax(0,1fr))}.hours>div:nth-child(n+7){display:none}.side{min-height:520px}}
+@media(max-width:560px){.stats{grid-template-columns:minmax(0,1fr)}.media{flex-wrap:wrap}}
+</style>
+<aside class="side">
+ <h2 id="cnt">0 to do</h2>
+ <form class="add" id="f"><input id="in" data-ip="addTodo" placeholder="Tambah to-do"><button aria-label="+">+</button></form>
+ <ul class="todo" id="todo"></ul>
+ <div class="mon" id="mon"></div>
+ <div class="cal" id="cal"></div>
+</aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<style>
+.modal{position:fixed;inset:0;background:#05080ecc;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.box{background:var(--box);color:var(--ink);border-radius:24px;padding:22px 24px;width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.box h3{margin:0;font-size:22px;grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ver{font-size:13px;font-weight:700;color:var(--mute)}
+.box label,.fld{font-weight:700;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.full{grid-column:1/-1}
+.box input,.box select{font-size:16px;min-height:46px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:var(--box);color:var(--ink)}
+.box input:focus,.box select:focus{outline:none;border-color:var(--acc)}
+.box p{margin:0;font-size:13px;color:var(--mute)}
+.chips{display:flex;background:var(--soft);border-radius:999px;padding:4px}
+.chips button{flex:1;min-height:40px;border:0;border-radius:999px;background:none;color:var(--ink);font-weight:700;cursor:pointer}
+.chips button.on{background:var(--navy);color:#fff}
+:root[data-mode=night] .chips button.on{background:var(--acc);color:var(--navy)}
+.upd{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:16px;padding:12px 14px}
+.upd span{flex:1;font-size:14px;font-weight:600}
+.upd a,.upd button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.upd a{background:var(--acc);color:var(--navy)}
+.row{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end}
+.row button{min-height:46px;padding:0 22px;border:0;border-radius:999px;font-weight:700;cursor:pointer}
+.save{background:var(--navy);color:#fff}.cancel{background:var(--soft);color:var(--ink)}
+:root[data-mode=night] .save{background:var(--acc);color:var(--navy)}
+@media(max-width:600px){.box{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="modal" id="modal"><form class="box" id="sf">
+ <h3><span data-i="settings">Tetapan</span><span class="ver" id="ver"></span></h3>
+ <label><span data-i="ipL">Alamat Laptop L (Windows)</span><input id="ipL" inputmode="decimal" data-ip="egL" placeholder="cth 192.168.1.20"></label>
+ <label><span data-i="ipD">Alamat Laptop D (Cutefish)</span><input id="ipD" inputmode="decimal" data-ip="egD" placeholder="cth 192.168.1.30"></label>
+ <p class="full" data-i="ipHelp">Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).</p>
+ <label><span data-i="zoneFind">Cari lokasi</span><input id="zq" data-ip="zoneEg" placeholder="cth Kajang, Sibu, Muar"></label>
+ <label><span data-i="zone">Lokasi cuaca (zon waktu solat)</span><select id="city"></select></label>
+ <div class="fld"><span data-i="mode">Mod paparan</span><div class="chips" id="modeCh"><button type="button" data-v="auto" data-i="auto">Auto</button><button type="button" data-v="day" data-i="day">Siang</button><button type="button" data-v="night" data-i="night">Malam</button></div></div>
+ <div class="fld"><span data-i="lang">Bahasa</span><div class="chips" id="langCh"><button type="button" data-v="ms">Bahasa Melayu</button><button type="button" data-v="en">English</button></div></div>
+ <p class="full" data-i="autoHelp">Auto: mod malam bermula 7 malam hingga 7 pagi.</p>
+ <div class="upd"><span id="updTxt"></span><button type="button" id="chk" data-i="check">Semak kemas kini</button><a id="dl" href="https://github.com/mohdrozaimi205/MieDash/releases/latest" target="_blank" rel="noopener" data-i="open">Buka Releases</a></div>
+ <div class="row"><button type="button" class="cancel" id="cx" data-i="cancel">Batal</button><button class="save" data-i="save">Simpan</button></div>
+</form></div>
+
+<script>
+{
+const VER='1.1';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const st=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---------- Bahasa ---------- */
+const T={
+ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],dow:['I','S','R','K','J','S','A'],
+ lock:'Kunci PC',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).',
+ zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
+ check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
+ version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
+ cpu:'Pemproses',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan ⚙ untuk masukkan alamat '+n,needIpT:n=>'Masukkan alamat '+n+' dalam Tetapan dulu',
+ act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
+ loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
+ wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
+en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],dow:['M','T','W','T','F','S','S'],
+ lock:'Lock PC',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'MieDash Agent shows the address when opened on the laptop (http://localhost:5005/setup).',
+ zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
+ check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
+ version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
+ cpu:'Processor',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Tap ⚙ to enter the '+n+' address',needIpT:n=>'Enter the '+n+' address in Settings first',
+ act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
+ loading:'Loading weather…',feels:'feels like',high:'High',low:'low',now:'Now',from:p=>p+' forecast from Open-Meteo',sample:'Sample weather — no internet connection',
+ wx:['Clear','Partly cloudy','Overcast','Fog','Drizzle','Rain','Heavy rain','Thunderstorm'],modeNow:{day:'Day mode',night:'Night mode',auto:'Auto mode'}}};
+let cfg=ld('dash-cfg',{});
+cfg={L:cfg.L||'',D:cfg.D||'',city:cfg.city||'WLY01',mode:cfg.mode||'auto',lang:cfg.lang||'ms'};
+const OLD={kl:'WLY01',sa:'SGR01',pg:'PNG01',jb:'JHR02',ipoh:'PRK02',mlk:'MLK01',srb:'NGS03',kt:'TRG01',kb:'KTN01',kn:'PHG02',as:'KDH01',kch:'SWK08',kk:'SBH07'};
+if(OLD[cfg.city])cfg.city=OLD[cfg.city];
+const L=()=>T[cfg.lang]||T.ms;
+function applyLang(){const t=L();document.documentElement.lang=cfg.lang==='en'?'en':'ms';
+ document.querySelectorAll('[data-i]').forEach(e=>{const v=t[e.dataset.i];if(typeof v==='string')e.textContent=v});
+ document.querySelectorAll('[data-ip]').forEach(e=>{const v=t[e.dataset.ip];if(typeof v==='string')e.placeholder=v});
+ $('ver').textContent=t.version+' '+VER}
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1700)}
+
+/* ---------- Mod siang / malam ---------- */
+const SUN='<path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm-1-6h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/>';
+const MOON='<path d="M14.5 2.5A9.5 9.5 0 1 0 21.5 15 7.5 7.5 0 0 1 14.5 2.5z"/>';
+const AUTO='<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2v16a8 8 0 0 1 0-16z"/>';
+function isNight(){if(cfg.mode==='day')return false;if(cfg.mode==='night')return true;const h=new Date().getHours();return h>=19||h<7}
+function applyMode(){document.documentElement.dataset.mode=isNight()?'night':'day';$('modeIc').innerHTML=cfg.mode==='auto'?AUTO:cfg.mode==='night'?MOON:SUN}
+$('modeBtn').addEventListener('click',()=>{cfg.mode={auto:'day',day:'night',night:'auto'}[cfg.mode];st('dash-cfg',cfg);applyMode();toast(L().modeNow[cfg.mode])});
+
+/* ---------- Jam & kalendar ---------- */
+function tick(){const d=new Date(),t=L();$('clock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+ $('date').textContent=cfg.lang==='en'?t.days[d.getDay()]+' '+d.getDate()+' '+t.months[d.getMonth()]:t.days[d.getDay()]+', '+d.getDate()+' '+t.months[d.getMonth()];
+ if(cfg.mode==='auto'&&d.getSeconds()===0)applyMode()}
+function cal(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),t=L();$('mon').textContent=t.months[m]+' '+y;
+ const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let h=t.dow.map(x=>`<span class="h">${x}</span>`).join('');
+ for(let i=0;i<first;i++)h+='<span></span>';
+ for(let i=1;i<=days;i++)h+=`<span class="${i===d.getDate()?'now':''}">${i}</span>`;
+ $('cal').innerHTML=h}
+
+/* ---------- To-do ---------- */
+let todos=ld('dash-todo',null);
+if(!Array.isArray(todos))todos=[{t:L().firstTodo,d:false}];
+const saveTodo=()=>st('dash-todo',todos);
+function drawTodo(){const t=L(),left=todos.filter(x=>!x.d).length;$('cnt').textContent=t.todo(left);
+ $('todo').innerHTML=todos.length?todos.map((x,i)=>`<li class="${x.d?'done':''}"><button class="ck" data-n="${i}" aria-label="done"></button><span>${esc(x.t)}</span><button class="x" data-x="${i}" aria-label="delete">×</button></li>`).join(''):`<li class="empty">${esc(t.empty)}</li>`}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('in').value.trim();if(!v)return;todos.push({t:v,d:false});$('in').value='';saveTodo();drawTodo()});
+$('todo').addEventListener('click',e=>{const c=e.target.dataset;if(c.n!=null){todos[c.n].d=!todos[c.n].d}else if(c.x!=null){todos.splice(c.x,1)}else return;saveTodo();drawTodo()});
+
+/* ---------- Sambungan laptop ---------- */
+let cur=ld('dash-cur','L'),okAt={L:0,D:0},lastStats=null,lastState='';
+const NM={L:'Laptop L',D:'Laptop D'};
+const base=k=>{let ip=(cfg[k]||'').trim();if(!ip)return '';if(!/^https?:/.test(ip))ip='http://'+ip;if(!/:\d+$/.test(ip.replace(/^https?:\/\//,'')))ip+=':5005';return ip};
+async function get(k,path,ms=2500){const u=base(k);if(!u)throw 'noip';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
+ try{const r=await fetch(u+path,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
+function pill(n,s,v,txt){const w=v==null?0:v;return `<div class="st"><span class="f" style="width:${w}%"></span><div><span>${n}</span><small>${esc(s)}</small></div><strong>${esc(txt??(v==null?'—':v+'%'))}</strong></div>`}
+function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);
+ if(!d){$('stats').innerHTML=pill(t.cpu,'—',null)+pill(t.mem,'—',null)+pill(t.gpu,'—',null);return}
+ const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
+function setStatus(kind,d){const t=L(),n=NM[cur];lastState=kind;
+ $('status').textContent=kind==='ok'?t.connected(n)+(d&&d.bat?' · '+t.battery+' '+d.bat.pct+'%'+(d.bat.plug?' ⚡':''):''):kind==='bad'?t.notFound(n):t.needIp(n)}
+function seg(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur))}
+async function poll(){
+ for(const k of ['L','D']){const dot=$('d'+k);
+  if(!cfg[k]){dot.className='dot';if(k===cur){drawStats(null);setStatus('ip')}continue}
+  if(k!==cur&&Date.now()-okAt[k]<15000)continue;
+  try{const d=await get(k,'/stats');okAt[k]=Date.now();dot.className='dot ok';if(k===cur){drawStats(d);setStatus('ok',d)}}
+  catch(e){okAt[k]=0;dot.className='dot bad';if(k===cur){drawStats(null);setStatus('bad')}}}}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.k;st('dash-cur',cur);seg();okAt[cur]=0;poll()}));
+let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false}}
+
+/* ---------- Media & kunci ---------- */
+const ACT=['prev','play','next','voldown','volup','mute','lock'];
+let playing=false;
+document.querySelectorAll('.media button').forEach((b,i)=>b.addEventListener('click',async()=>{const a=ACT[i],t=L();
+ if(a==='play'){playing=!playing;$('pi').innerHTML=playing?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l11-7z"/>'}
+ if(!cfg[cur]){toast(t.needIpT(NM[cur]));return}
+ try{const r=await get(cur,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+NM[cur]:t.unsupported(NM[cur]))}
+ catch(e){toast(t.notFound(NM[cur]))}}));
+
+/* ---------- Zon waktu solat JAKIM (titik cuaca anggaran) ---------- */
+const ZONES=[
+['Johor',[['JHR01','Pulau Aur, Pulau Pemanggil',2.45,104.52],['JHR02','Johor Bahru, Kota Tinggi, Mersing, Kulai',1.492,103.741],['JHR03','Kluang, Pontian',2.030,103.318],['JHR04','Batu Pahat, Muar, Segamat, Gemas',1.850,102.932]]],
+['Kedah',[['KDH01','Kota Setar, Kubang Pasu, Pokok Sena',6.121,100.367],['KDH02','Kuala Muda, Yan, Pendang',5.647,100.488],['KDH03','Padang Terap, Sik',6.245,100.620],['KDH04','Baling',5.677,100.917],['KDH05','Bandar Baharu, Kulim',5.365,100.562],['KDH06','Langkawi',6.350,99.800],['KDH07','Puncak Gunung Jerai',5.790,100.430]]],
+['Kelantan',[['KTN01','Kota Bharu, Bachok, Pasir Mas, Tumpat, Pasir Puteh, Tanah Merah, Machang, Kuala Krai',6.125,102.238],['KTN02','Gua Musang, Jeli, Lojing',4.880,101.970]]],
+['Melaka',[['MLK01','Seluruh Negeri Melaka',2.189,102.250]]],
+['Negeri Sembilan',[['NGS01','Tampin, Jempol',2.470,102.230],['NGS02','Jelebu, Kuala Pilah, Rembau',2.740,102.250],['NGS03','Port Dickson, Seremban',2.726,101.938]]],
+['Pahang',[['PHG01','Pulau Tioman',2.800,104.160],['PHG02','Kuantan, Pekan, Rompin, Muadzam Shah',3.817,103.333],['PHG03','Jerantut, Temerloh, Maran, Bera, Chenor, Jengka',3.450,102.420],['PHG04','Bentong, Lipis, Raub',3.520,101.910],['PHG05','Genting Sempah, Janda Baik, Bukit Tinggi',3.400,101.780],['PHG06','Cameron Highlands, Genting Highlands, Bukit Fraser',4.470,101.380]]],
+['Perlis',[['PLS01','Kangar, Padang Besar, Arau',6.440,100.200]]],
+['Pulau Pinang',[['PNG01','Seluruh Negeri Pulau Pinang',5.414,100.329]]],
+['Perak',[['PRK01','Tapah, Slim River, Tanjung Malim',4.200,101.260],['PRK02','Kuala Kangsar, Sungai Siput, Ipoh, Batu Gajah, Kampar',4.597,101.090],['PRK03','Lenggong, Pengkalan Hulu, Gerik',5.430,101.130],['PRK04','Temengor, Belum',5.550,101.350],['PRK05','Teluk Intan, Bagan Datuk, Seri Iskandar, Lumut, Sitiawan, Pangkor',4.020,101.020],['PRK06','Selama, Taiping, Bagan Serai, Parit Buntar',4.850,100.740],['PRK07','Bukit Larut',4.860,100.790]]],
+['Sabah',[['SBH01','Sandakan, Bukit Garam, Semawang, Temanggong, Tambisan',5.840,118.110],['SBH02','Beluran, Telupid, Pinangah, Terusan, Kuamut',5.890,117.550],['SBH03','Lahad Datu, Silabukan, Kunak, Sahabat, Semporna, Tungku',5.030,118.330],['SBH04','Tawau, Balong, Merotai, Kalabakan',4.240,117.890],['SBH05','Kudat, Kota Marudu, Pitas, Pulau Banggi',6.880,116.850],['SBH06','Gunung Kinabalu',6.070,116.560],['SBH07','Kota Kinabalu, Ranau, Kota Belud, Tuaran, Penampang, Papar, Putatan',5.980,116.073],['SBH08','Pensiangan, Keningau, Tambunan, Nabawan',5.340,116.160],['SBH09','Beaufort, Kuala Penyu, Sipitang, Tenom, Membakut, Weston',5.350,115.750]]],
+['Selangor',[['SGR01','Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor, Shah Alam',3.073,101.518],['SGR02','Kuala Selangor, Sabak Bernam',3.340,101.250],['SGR03','Klang, Kuala Langat',3.044,101.445]]],
+['Sarawak',[['SWK01','Limbang, Lawas, Sundar, Trusan',4.750,115.010],['SWK02','Miri, Niah, Bekenu, Sibuti, Marudi',4.400,113.990],['SWK03','Bintulu, Pandan, Belaga, Suai, Tatau, Sebauh',3.170,113.040],['SWK04','Sibu, Mukah, Dalat, Song, Igan, Oya, Balingian, Kanowit, Kapit',2.300,111.820],['SWK05','Sarikei, Matu, Julau, Rajang, Daro, Bintangor, Belawai',2.130,111.520],['SWK06','Sri Aman, Lubok Antu, Roban, Betong, Saratok, Lingga, Engkilili',1.240,111.460],['SWK07','Serian, Simunjan, Samarahan, Sebuyau, Meludam',1.170,110.570],['SWK08','Kuching, Bau, Lundu, Sematan',1.553,110.359],['SWK09','Zon Khas (Kampung Patarikan)',4.850,115.400]]],
+['Terengganu',[['TRG01','Kuala Terengganu, Marang, Kuala Nerus',5.329,103.137],['TRG02','Besut, Setiu',5.730,102.550],['TRG03','Hulu Terengganu',5.070,103.010],['TRG04','Dungun, Kemaman',4.760,103.420]]],
+['Wilayah Persekutuan',[['WLY01','Kuala Lumpur, Putrajaya',3.139,101.687],['WLY02','Labuan',5.280,115.240]]]];
+const ZMAP={};ZONES.forEach(([s,zs])=>zs.forEach(z=>ZMAP[z[0]]={code:z[0],name:z[1],lat:z[2],lon:z[3],state:s}));
+/* Kawasan popular yang tidak disebut dalam nama zon — supaya carian jumpa */
+const ALIAS={WLY01:'kl cheras setapak wangsa maju bangsar',SGR01:'kajang bangi cyberjaya subang petaling jaya pj puchong rawang selayang ampang semenyih batu caves',SGR03:'banting port klang',SGR02:'tanjung karang sekinchan',JHR02:'iskandar puteri pasir gudang skudai',JHR04:'tangkak',NGS03:'nilai senawang',PRK05:'manjung',PNG01:'georgetown butterworth bukit mertajam bayan lepas',KDH02:'sungai petani',PHG06:'tanah rata',TRG04:'chukai',KTN01:'kota bharu',SWK02:'miri',SBH07:'inanam'};
+function drawZones(q){q=(q||'').toLowerCase().trim();const cur=cfg.city;let h='';
+ ZONES.forEach(([s,zs])=>{const m=zs.filter(z=>!q||(z[0]+' '+z[1]+' '+s+' '+(ALIAS[z[0]]||'')).toLowerCase().includes(q));
+  if(m.length)h+=`<optgroup label="${esc(s)}">`+m.map(z=>`<option value="${z[0]}">${z[0]} · ${esc(z[1])}</option>`).join('')+'</optgroup>'});
+ $('city').innerHTML=h||`<option value="${cur}">${cur}</option>`;
+ if([...$('city').options].some(o=>o.value===cur))$('city').value=cur}
+$('zq').addEventListener('input',()=>{drawZones($('zq').value);if($('city').options.length)$('city').selectedIndex=Math.max(0,$('city').selectedIndex)});
+
+/* ---------- Tetapan ---------- */
+let draft={};
+function chips(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
+$('modeCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.mode=v;chips('modeCh',v)}});
+$('langCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.lang=v;chips('langCh',v)}});
+$('gear').addEventListener('click',()=>{draft={mode:cfg.mode,lang:cfg.lang};$('ipL').value=cfg.L;$('ipD').value=cfg.D;$('zq').value='';drawZones('');
+ chips('modeCh',cfg.mode);chips('langCh',cfg.lang);$('updTxt').textContent=L().version+' '+VER;$('modal').classList.add('on')});
+$('cx').addEventListener('click',()=>$('modal').classList.remove('on'));
+$('sf').addEventListener('submit',e=>{e.preventDefault();const z=$('city').value||cfg.city;
+ cfg={L:$('ipL').value.trim(),D:$('ipD').value.trim(),city:ZMAP[z]?z:cfg.city,mode:draft.mode,lang:draft.lang};st('dash-cfg',cfg);
+ $('modal').classList.remove('on');okAt={L:0,D:0};refreshAll();toast(L().saved);poll();start()});
+
+/* Semak kemas kini dari GitHub Releases (tag seperti v1.2-b15) */
+const vnum=s=>{const m=String(s||'').match(/(\d+)\.(\d+)(?:\.(\d+))?/);return m?[+m[1],+m[2],+(m[3]||0)]:null};
+const newer=(a,b)=>{for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}return false};
+$('chk').addEventListener('click',async()=>{const t=L();$('updTxt').textContent=t.checking;
+ try{const r=await fetch('https://api.github.com/repos/mohdrozaimi205/MieDash/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+  const v=vnum(j.tag_name)||vnum(j.name);if(j.html_url)$('dl').href=j.html_url;
+  $('updTxt').textContent=v&&newer(v,vnum(VER))?t.newer(v.slice(0,2).join('.')):t.version+' '+VER+' — '+t.latest}
+ catch(e){$('updTxt').textContent=t.noCheck}});
+
+/* Bila dibuka dari agent laptop, isi alamat laptop itu secara automatik */
+if(location.port==='5005'){fetch('/stats').then(r=>r.json()).then(d=>{const k=d.name==='Laptop D'?'D':'L';if(!cfg[k]){cfg[k]=location.hostname;st('dash-cfg',cfg);cur=k;st('dash-cur',k);seg();poll()}}).catch(()=>{})}
+
+/* ---------- Cuaca ---------- */
+const wxi=c=>c===0?0:c<=2?1:c===3?2:c<=48?3:c<=57?4:c<=67?5:c<=82?6:7;
+let lastWx=null,lastPlace='',lastSample=false,lastTemps=[];
+function drawLine(temps){const svg=$('line'),w=svg.clientWidth||600,h=svg.clientHeight||56,mn=Math.min(...temps)-1,mx=Math.max(...temps)+1,step=w/temps.length;
+ const pts=temps.map((t,i)=>[step*i+step/2,14+(h-22)*(1-(t-mn)/(mx-mn))]);
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.innerHTML=`<polyline fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/><circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" fill="currentColor"/>`+pts.map((p,i)=>i%2?'':`<text x="${p[0]}" y="${p[1]-8}" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">${temps[i]}°</text>`).join('')}
+new ResizeObserver(()=>lastTemps.length&&drawLine(lastTemps)).observe($('line'));
+function show(d,place,sample){lastWx=d;lastPlace=place;lastSample=sample;const t=L();
+ const now=new Date(),hrs=d.hourly,i0=Math.max(0,hrs.time.findIndex(x=>new Date(x)>=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours())));
+ const idx=[...Array(12)].map((_,i)=>i0+i).filter(i=>i<hrs.time.length);
+ $('temp').textContent=Math.round(d.current.temperature_2m)+'°';
+ $('cond').textContent=t.wx[wxi(d.current.weather_code)]+', '+t.feels+' '+Math.round(d.current.apparent_temperature)+'°';
+ $('hl').textContent=t.high+' '+Math.round(d.daily.temperature_2m_max[0])+'°, '+t.low+' '+Math.round(d.daily.temperature_2m_min[0])+'°';
+ $('src').textContent=sample?t.sample:t.from(place);
+ $('rain').classList.toggle('off',d.current.weather_code<51);
+ lastTemps=idx.map(i=>Math.round(hrs.temperature_2m[i]));drawLine(lastTemps);
+ $('hours').innerHTML=idx.map((i,k)=>{const p=hrs.precipitation_probability[i]||0;return `<div><div class="bar"><i style="height:${Math.max(p,4)}%"></i></div><b>${k?pad(new Date(hrs.time[i]).getHours()):t.now}</b><small>${p}%</small></div>`}).join('')}
+function sample(){const t=[],p=[],tm=[],b=new Date();b.setMinutes(0,0,0);
+ for(let i=0;i<12;i++){const x=new Date(b.getTime()+i*36e5);tm.push(x.toISOString());t.push(29-i*.3);p.push(Math.max(0,100-i*9))}
+ return{current:{temperature_2m:29,apparent_temperature:36,weather_code:61},daily:{temperature_2m_max:[32],temperature_2m_min:[26]},hourly:{time:tm,temperature_2m:t,precipitation_probability:p}}}
+async function load(z){
+ try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${z.lat}&longitude=${z.lon}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`);
+  if(!r.ok)throw 0;show(await r.json(),z.name.split(',')[0]+' ('+z.code+')',false)}
+ catch(e){show(sample(),'',true)}}
+function start(){load(ZMAP[cfg.city]||ZMAP.WLY01)}
+
+/* ---------- Mula ---------- */
+function refreshAll(){applyLang();applyMode();tick();cal();drawTodo();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
+refreshAll();seg();
+setInterval(tick,1000);setInterval(cal,60000);
+loop();setInterval(loop,2000);
+start();setInterval(start,15*60000);
+}
+</script>
+</body>
+</html>
