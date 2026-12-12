@@ -69,13 +69,28 @@ button,input,select{font:inherit}
 <style>
 .low{position:relative;display:flex;flex-direction:column;gap:min(12px,1.5vh)}
 .bar2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.seg{display:flex;background:var(--pill);border-radius:999px;padding:4px}
+.pick{position:relative}
+.pickBtn{min-height:48px;border:0;border-radius:999px;background:var(--pill);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:10px;padding:0 14px 0 18px;max-width:260px}
+.pickBtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickBtn svg{width:18px;height:18px;fill:currentColor;flex:none;transition:transform .2s}
+.pick.open .pickBtn svg{transform:rotate(180deg)}
+.menu{position:absolute;left:0;bottom:calc(100% + 8px);min-width:280px;max-height:60vh;overflow:auto;background:var(--box);color:var(--ink);border-radius:20px;padding:8px;box-shadow:0 12px 40px #0007;display:none;z-index:8}
+.pick.open .menu{display:block}
+.mi{display:flex;align-items:center;gap:10px;border-radius:14px}
+.mi.on{background:var(--soft)}
+.mi .sel{flex:1;display:flex;align-items:center;gap:10px;min-height:48px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:0 10px;font-weight:700;font-size:15px}
+.mi small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.mi .ed{width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.mi .ed svg{width:18px;height:18px;fill:currentColor}
+.addPc{width:100%;min-height:48px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;gap:10px;padding:0 12px;margin-top:6px}
+.addPc span{width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--navy);display:grid;place-items:center;font-size:20px}
+.seg{display:none}
 .seg button{min-height:40px;min-width:92px;border:0;border-radius:999px;background:none;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;padding:0 14px}
 .seg button.on{background:var(--navy);color:#fff}
 :root[data-mode=night] .seg button.on{background:var(--acc);color:var(--navy)}
 .dot{width:9px;height:9px;border-radius:50%;background:#9aa6b6}
 .dot.ok{background:#22c55e}.dot.bad{background:#ef4444}
-.status{font-size:14px;color:var(--mute);font-weight:600;flex:1}
+.status{font-size:14px;color:var(--mute);font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gear{width:44px;height:44px;border:0;border-radius:50%;background:var(--pill);cursor:pointer;display:grid;place-items:center;color:var(--ink)}
 .gear svg{width:22px;height:22px;fill:currentColor}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -89,7 +104,7 @@ button,input,select{font:inherit}
 .media{display:flex;align-items:center;gap:6px;background:var(--media);border-radius:999px;padding:min(8px,1vh)}
 .media button{flex:1;min-height:min(48px,6vh);min-width:44px;border:0;border-radius:999px;background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center}
 .media button:hover{background:#ffffff14}
-.media button:focus-visible,.seg button:focus-visible,.gear:focus-visible{outline:3px solid var(--acc)}
+.media button:focus-visible,.pickBtn:focus-visible,.mi button:focus-visible,.gear:focus-visible{outline:3px solid var(--acc)}
 .media .play{background:var(--acc);color:var(--navy)}
 .media .off{color:#ff8a8a}
 .media .lock{flex:0 0 auto;display:flex;gap:8px;align-items:center;justify-content:center;font-weight:700;font-size:15px;white-space:nowrap;padding:0 14px}
@@ -99,7 +114,7 @@ button,input,select{font:inherit}
 </style>
 <div class="low">
 <div class="bar2">
- <div class="seg"><button data-k="L" class="on"><span class="dot" id="dL"></span>Laptop L</button><button data-k="D"><span class="dot" id="dD"></span>Laptop D</button></div>
+ <div class="pick" id="pick"><button type="button" class="pickBtn" id="pickBtn" aria-haspopup="true"><span class="dot" id="pdot"></span><b id="pname">Laptop</b><svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5z"/></svg></button><div class="menu" id="menu"></div></div>
  <div class="status" id="status"></div>
  <button class="gear" id="modeBtn" aria-label="Siang / malam"><svg viewBox="0 0 24 24" id="modeIc"></svg></button>
  <button class="gear" id="gear" aria-label="Tetapan"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.9a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.9a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
@@ -162,6 +177,13 @@ button,input,select{font:inherit}
 .danger{background:#e5484d;color:#fff}
 a.st-link{color:inherit;text-decoration:underline}
 </style>
+<div class="modal" id="pcM"><form class="box" id="pcF" style="width:min(460px,100%);grid-template-columns:minmax(0,1fr)">
+ <h3 id="pcT"></h3>
+ <label><span data-i="pcName">Nama laptop</span><input id="pcN" maxlength="24" data-ip="pcNameEg" placeholder="cth Laptop Ali" required></label>
+ <label><span data-i="pcIp">Alamat laptop</span><input id="pcI" inputmode="decimal" data-ip="egL" placeholder="cth 192.168.1.20" required></label>
+ <p data-i="ipHelp">Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).</p>
+ <div class="row"><button type="button" class="cancel" id="pcDel" data-i="del" style="margin-right:auto;color:#e5484d">Padam</button><button type="button" class="cancel" id="pcX" data-i="cancel">Batal</button><button class="save" data-i="save">Simpan</button></div>
+</form></div>
 <div class="modal" id="askM"><div class="ask" role="dialog" aria-modal="true">
  <svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM6.3 5.3l1.4 1.4A7 7 0 1 0 16.3 6.7l1.4-1.4A9 9 0 1 1 6.3 5.3z"/></svg>
  <h3 id="askT"></h3><p id="askP"></p>
@@ -195,10 +217,7 @@ a.st-link{color:inherit;text-decoration:underline}
 </style>
 <div class="modal" id="modal"><form class="box" id="sf">
  <h3><span data-i="settings">Tetapan</span><span class="ver" id="ver"></span></h3>
- <label><span data-i="ipL">Alamat Laptop L (Windows)</span><input id="ipL" inputmode="decimal" data-ip="egL" placeholder="cth 192.168.1.20"></label>
- <label><span data-i="ipD">Alamat Laptop D (Cutefish)</span><input id="ipD" inputmode="decimal" data-ip="egD" placeholder="cth 192.168.1.30"></label>
- <p class="full" data-i="ipHelp">Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).</p>
- <label><span data-i="zoneFind">Cari lokasi</span><input id="zq" data-ip="zoneEg" placeholder="cth Kajang, Sibu, Muar"></label>
+  <label><span data-i="zoneFind">Cari lokasi</span><input id="zq" data-ip="zoneEg" placeholder="cth Kajang, Sibu, Muar"></label>
  <label><span data-i="zone">Lokasi cuaca (zon waktu solat)</span><select id="city"></select></label>
  <div class="fld"><span data-i="mode">Mod paparan</span><div class="chips" id="modeCh"><button type="button" data-v="auto" data-i="auto">Auto</button><button type="button" data-v="day" data-i="day">Siang</button><button type="button" data-v="night" data-i="night">Malam</button></div></div>
  <div class="fld"><span data-i="lang">Bahasa</span><div class="chips" id="langCh"><button type="button" data-v="ms">Bahasa Melayu</button><button type="button" data-v="en">English</button></div></div>
@@ -209,7 +228,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.3';
+const VER='1.4';
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
 const $=id=>document.getElementById(id);
@@ -221,25 +240,26 @@ const st=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ---------- Bahasa ---------- */
 const T={
 ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],dow:['I','S','R','K','J','S','A'],
- lock:'Kunci PC',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).',
+ lock:'Kunci PC',addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
  check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
- cpu:'Pemproses',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan ⚙ untuk masukkan alamat '+n,needIpT:n=>'Masukkan alamat '+n+' dalam Tetapan dulu',
+ cpu:'Pemproses',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan senarai laptop → + Tambah laptop',needIpT:n=>'Tambah laptop dulu dari senarai laptop',
  act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci',shutdown:'Sedang shutdown'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
  loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
  wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
 en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],dow:['M','T','W','T','F','S','S'],
- lock:'Lock PC',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'MieDash Agent shows the address when opened on the laptop (http://localhost:5005/setup).',
+ lock:'Lock PC',addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
  check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
- cpu:'Processor',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Tap ⚙ to enter the '+n+' address',needIpT:n=>'Enter the '+n+' address in Settings first',
+ cpu:'Processor',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Open the laptop list → + Add laptop',needIpT:n=>'Add a laptop from the laptop list first',
  act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked',shutdown:'Shutting down'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
  loading:'Loading weather…',feels:'feels like',high:'High',low:'low',now:'Now',from:p=>p+' forecast from Open-Meteo',sample:'Sample weather — no internet connection',
  wx:['Clear','Partly cloudy','Overcast','Fog','Drizzle','Rain','Heavy rain','Thunderstorm'],modeNow:{day:'Day mode',night:'Night mode',auto:'Auto mode'}}};
 let cfg=ld('dash-cfg',{});
-cfg={L:cfg.L||'',D:cfg.D||'',city:cfg.city||'WLY01',mode:cfg.mode||'auto',lang:cfg.lang||'ms'};
+{let pcs=Array.isArray(cfg.pcs)?cfg.pcs:[];if(!cfg.pcs){if(cfg.L)pcs.push({id:'L',name:'Laptop L',ip:cfg.L});if(cfg.D)pcs.push({id:'D',name:'Laptop D',ip:cfg.D})}
+ cfg={pcs,city:cfg.city||'WLY01',mode:cfg.mode||'auto',lang:cfg.lang||'ms'}}
 const OLD={kl:'WLY01',sa:'SGR01',pg:'PNG01',jb:'JHR02',ipoh:'PRK02',mlk:'MLK01',srb:'NGS03',kt:'TRG01',kb:'KTN01',kn:'PHG02',as:'KDH01',kch:'SWK08',kk:'SBH07'};
 if(OLD[cfg.city])cfg.city=OLD[cfg.city];
 const L=()=>T[cfg.lang]||T.ms;
@@ -278,27 +298,46 @@ function drawTodo(){const t=L(),left=todos.filter(x=>!x.d).length;$('cnt').textC
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('in').value.trim();if(!v)return;todos.push({t:v,d:false});$('in').value='';saveTodo();drawTodo()});
 $('todo').addEventListener('click',e=>{const c=e.target.dataset;if(c.n!=null){todos[c.n].d=!todos[c.n].d}else if(c.x!=null){todos.splice(c.x,1)}else return;saveTodo();drawTodo()});
 
-/* ---------- Sambungan laptop ---------- */
-let cur=ld('dash-cur','L'),okAt={L:0,D:0},lastStats=null,lastState='';
-const NM={L:'Laptop L',D:'Laptop D'};
-const base=k=>{let ip=(cfg[k]||'').trim();if(!ip)return '';if(!/^https?:/.test(ip))ip='http://'+ip;if(!/:\d+$/.test(ip.replace(/^https?:\/\//,'')))ip+=':5005';return ip};
-async function get(k,path,ms=2500){const u=base(k);if(!u)throw 'noip';if(HTTPS_WEB)throw 'https';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
+/* ---------- Sambungan laptop (senarai boleh tambah) ---------- */
+let cur=ld('dash-cur',null),lastStats=null,lastState='';const S={};
+const pc=id=>cfg.pcs.find(p=>p.id===id);
+if(!pc(cur))cur=cfg.pcs[0]?.id||null;
+const nm=id=>pc(id)?.name||L().noPc;
+const base=id=>{let ip=(pc(id)?.ip||'').trim();if(!ip)return '';if(!/^https?:/.test(ip))ip='http://'+ip;if(!/:\d+$/.test(ip.replace(/^https?:\/\//,'')))ip+=':5005';return ip};
+async function get(id,path,ms=2500){const u=base(id);if(!u)throw 'noip';if(HTTPS_WEB)throw 'https';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(u+path,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
 function pill(n,s,v,txt){const w=v==null?0:v;return `<div class="st"><span class="f" style="width:${w}%"></span><div><span>${n}</span><small>${esc(s)}</small></div><strong>${esc(txt??(v==null?'—':v+'%'))}</strong></div>`}
 function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);
  if(!d){$('stats').innerHTML=pill(t.cpu,'—',null)+pill(t.mem,'—',null)+pill(t.gpu,'—',null);return}
  const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
-function setStatus(kind,d){const t=L(),n=NM[cur];lastState=kind;
+function setStatus(kind,d){const t=L(),n=nm(cur);lastState=kind;
  if(kind==='https'){$('status').innerHTML=`<a class="st-link" href="${esc(base(cur))}">${esc(t.httpsOpen(n))}</a>`;return}
  $('status').textContent=kind==='ok'?t.connected(n)+(d&&d.bat?' · '+t.battery+' '+d.bat.pct+'%'+(d.bat.plug?' ⚡':''):''):kind==='bad'?t.notFound(n):t.needIp(n)}
-function seg(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur))}
-async function poll(){
- for(const k of ['L','D']){const dot=$('d'+k);
-  if(!cfg[k]){dot.className='dot';if(k===cur){drawStats(null);setStatus('ip')}continue}
-  if(k!==cur&&Date.now()-okAt[k]<15000)continue;
-  try{const d=await get(k,'/stats');okAt[k]=Date.now();dot.className='dot ok';if(k===cur){drawStats(d);setStatus('ok',d)}}
-  catch(e){okAt[k]=0;dot.className=e==='https'?'dot':'dot bad';if(k===cur){drawStats(null);setStatus(e==='https'?'https':'bad')}}}}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.k;st('dash-cur',cur);seg();okAt[cur]=0;poll()}));
+const dotCls=id=>{const x=S[id];return 'dot'+(x?(x.ok?' ok':x.err==='https'?'':' bad'):'')};
+const EDIT='<svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8zM19.7 7.3a1 1 0 0 0 0-1.4l-1.6-1.6a1 1 0 0 0-1.4 0l-1.3 1.3 2.8 2.8z"/></svg>';
+function seg(){$('pname').textContent=nm(cur);$('pdot').className=cur?dotCls(cur):'dot';
+ const t=L();$('menu').innerHTML=cfg.pcs.map(p=>`<div class="mi ${p.id===cur?'on':''}"><button type="button" class="sel" data-s="${esc(p.id)}"><span class="${dotCls(p.id)}"></span><span>${esc(p.name)}<small>${esc(p.ip)}</small></span></button><button type="button" class="ed" data-e="${esc(p.id)}" aria-label="${esc(t.editPc)}">${EDIT}</button></div>`).join('')+`<button type="button" class="addPc" id="addPc"><span>+</span>${esc(t.addPc)}</button>`}
+async function poll(){const now=Date.now();
+ if(!cur){drawStats(null);setStatus('ip');seg();return}
+ for(const p of cfg.pcs){const x=S[p.id];if(p.id!==cur&&x&&now-x.at<15000)continue;
+  try{const d=await get(p.id,'/stats');S[p.id]={ok:1,at:Date.now()};if(p.id===cur){drawStats(d);setStatus('ok',d)}}
+  catch(e){S[p.id]={ok:0,err:e,at:Date.now()};if(p.id===cur){drawStats(null);setStatus(e==='https'?'https':'bad')}}}
+ seg()}
+function pick(id){cur=id;st('dash-cur',cur);delete S[id];$('pick').classList.remove('open');seg();poll()}
+$('pickBtn').addEventListener('click',e=>{e.stopPropagation();seg();$('pick').classList.toggle('open')});
+document.addEventListener('click',e=>{if(!$('pick').contains(e.target))$('pick').classList.remove('open')});
+let editing=null;
+function openPc(id){const t=L(),p=id?pc(id):null;editing=id;$('pick').classList.remove('open');
+ $('pcT').textContent=p?t.editPc:t.addPc;$('pcN').value=p?p.name:'';$('pcI').value=p?p.ip:'';$('pcDel').style.display=p?'':'none';$('pcM').classList.add('on');setTimeout(()=>$('pcN').focus(),50)}
+$('menu').addEventListener('click',e=>{const sb=e.target.closest('[data-s]'),eb=e.target.closest('[data-e]');
+ if(eb)return openPc(eb.dataset.e);if(sb)return pick(sb.dataset.s);if(e.target.closest('#addPc'))openPc(null)});
+$('pcX').addEventListener('click',()=>$('pcM').classList.remove('on'));
+$('pcF').addEventListener('submit',e=>{e.preventDefault();const name=$('pcN').value.trim(),ip=$('pcI').value.trim();if(!name||!ip)return;
+ if(editing){const p=pc(editing);p.name=name;p.ip=ip;delete S[editing]}else{const id='p'+Date.now().toString(36);cfg.pcs.push({id,name,ip});cur=id;st('dash-cur',cur);toast(L().added(name))}
+ st('dash-cfg',cfg);$('pcM').classList.remove('on');seg();poll()});
+$('pcDel').addEventListener('click',()=>{const p=pc(editing);if(!p)return;
+ if($('pcDel').dataset.sure!=='1'){$('pcDel').dataset.sure='1';$('pcDel').textContent=L().delAsk(p.name);setTimeout(()=>{$('pcDel').dataset.sure='';$('pcDel').textContent=L().del},3000);return}
+ cfg.pcs=cfg.pcs.filter(x=>x.id!==editing);if(cur===editing){cur=cfg.pcs[0]?.id||null;st('dash-cur',cur)}st('dash-cfg',cfg);$('pcDel').dataset.sure='';$('pcM').classList.remove('on');seg();poll()});
 let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false}}
 
 /* ---------- Media & kunci ---------- */
@@ -306,14 +345,14 @@ const ACT=['prev','play','next','voldown','volup','mute','lock','shutdown'];
 let playing=false;
 document.querySelectorAll('.media button').forEach((b,i)=>b.addEventListener('click',async()=>{const a=ACT[i],t=L();
  if(a==='play'){playing=!playing;$('pi').innerHTML=playing?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l11-7z"/>'}
- if(!cfg[cur]){toast(t.needIpT(NM[cur]));return}
+ if(!cur){toast(t.needIpT());openPc(null);return}
  if(HTTPS_WEB){location.href=base(cur);return}
- if(a==='shutdown'){const k=cur;$('askT').textContent=t.askT(NM[k]);$('askP').textContent=t.askP;$('askM').classList.add('on');askFor=k;return}
+ if(a==='shutdown'){const k=cur;$('askT').textContent=t.askT(nm(k));$('askP').textContent=t.askP;$('askM').classList.add('on');askFor=k;return}
  send(cur,a)}));
 let askFor=null;
 async function send(k,a){const t=L();
- try{const r=await get(k,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+NM[k]:a==='shutdown'?t.oldAgent(NM[k]):t.unsupported(NM[k]))}
- catch(e){toast(t.notFound(NM[k]))}}
+ try{const r=await get(k,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+nm(k):a==='shutdown'?t.oldAgent(nm(k)):t.unsupported(nm(k)))}
+ catch(e){toast(t.notFound(nm(k)))}}
 $('askNo').addEventListener('click',()=>{$('askM').classList.remove('on');askFor=null});
 $('askYes').addEventListener('click',()=>{$('askM').classList.remove('on');if(askFor)send(askFor,'shutdown');askFor=null});
 
@@ -348,12 +387,12 @@ let draft={};
 function chips(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
 $('modeCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.mode=v;chips('modeCh',v)}});
 $('langCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.lang=v;chips('langCh',v)}});
-$('gear').addEventListener('click',()=>{draft={mode:cfg.mode,lang:cfg.lang};$('ipL').value=cfg.L;$('ipD').value=cfg.D;$('zq').value='';drawZones('');
+$('gear').addEventListener('click',()=>{draft={mode:cfg.mode,lang:cfg.lang};$('zq').value='';drawZones('');
  chips('modeCh',cfg.mode);chips('langCh',cfg.lang);$('updTxt').textContent=L().version+' '+VER;$('modal').classList.add('on')});
 $('cx').addEventListener('click',()=>$('modal').classList.remove('on'));
 $('sf').addEventListener('submit',e=>{e.preventDefault();const z=$('city').value||cfg.city;
- cfg={L:$('ipL').value.trim(),D:$('ipD').value.trim(),city:ZMAP[z]?z:cfg.city,mode:draft.mode,lang:draft.lang};st('dash-cfg',cfg);
- $('modal').classList.remove('on');okAt={L:0,D:0};refreshAll();toast(L().saved);poll();start()});
+ cfg.city=ZMAP[z]?z:cfg.city;cfg.mode=draft.mode;cfg.lang=draft.lang;st('dash-cfg',cfg);
+ $('modal').classList.remove('on');refreshAll();toast(L().saved);poll();start()});
 
 /* Semak kemas kini dari GitHub Releases (tag seperti v1.2-b15) */
 const vnum=s=>{const m=String(s||'').match(/(\d+)\.(\d+)(?:\.(\d+))?/);return m?[+m[1],+m[2],+(m[3]||0)]:null};
@@ -365,7 +404,7 @@ $('chk').addEventListener('click',async()=>{const t=L();$('updTxt').textContent=
  catch(e){$('updTxt').textContent=t.noCheck}});
 
 /* Bila dibuka dari agent laptop, isi alamat laptop itu secara automatik */
-if(location.port==='5005'){fetch('/stats').then(r=>r.json()).then(d=>{const k=d.name==='Laptop D'?'D':'L';if(!cfg[k]){cfg[k]=location.hostname;st('dash-cfg',cfg);cur=k;st('dash-cur',k);seg();poll()}}).catch(()=>{})}
+if(location.port==='5005'){fetch('/stats').then(r=>r.json()).then(d=>{const h=location.hostname;if(!cfg.pcs.some(p=>p.ip.replace(/^https?:\/\//,'').split(':')[0]===h)){const id='p'+Date.now().toString(36);cfg.pcs.push({id,name:d.name||d.host||'Laptop',ip:h});st('dash-cfg',cfg);if(!cur){cur=id;st('dash-cur',cur)}seg();poll()}}).catch(()=>{})}
 
 /* ---------- Cuaca ---------- */
 const wxi=c=>c===0?0:c<=2?1:c===3?2:c<=48?3:c<=57?4:c<=67?5:c<=82?6:7;
@@ -400,7 +439,7 @@ function fit(){const r=document.documentElement,land=innerWidth>820&&innerWidth>
   const need=Math.max(m.scrollHeight/m.clientHeight,sd.scrollHeight/sd.clientHeight);if(need<=1.005)break;z=Math.max(.55,z/need);r.style.setProperty('--z',z.toFixed(3))}}
 let ft;addEventListener('resize',()=>{clearTimeout(ft);ft=setTimeout(fit,150)});
 /* ---------- Mula ---------- */
-function refreshAll(){applyLang();applyMode();tick();cal();drawTodo();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
+function refreshAll(){applyLang();seg();applyMode();tick();cal();drawTodo();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
 refreshAll();seg();
 setInterval(tick,1000);setInterval(cal,60000);
 loop();setInterval(loop,2000);
