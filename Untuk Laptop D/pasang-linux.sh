@@ -7,7 +7,7 @@ sudo apt-get update -qq
 sudo apt-get install -y python3-psutil playerctl pulseaudio-utils alsa-utils >/dev/null || sudo apt-get install -y python3-psutil playerctl
 mkdir -p "$DIR" "$HOME/.config/autostart"
 cp "$(dirname "$0")/mieagent.py" "$DIR/"
-cp "$(dirname "$0")/dashboard.html" "$DIR/" 2>/dev/null || true
+cp "$(dirname "$0")"/dashboard.html "$(dirname "$0")"/manifest.json "$(dirname "$0")"/*.png "$DIR/" 2>/dev/null || true
 cat > "$HOME/.config/autostart/miedash-agent.desktop" <<EOF
 [Desktop Entry]
 Type=Application

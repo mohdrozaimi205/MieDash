@@ -39,7 +39,7 @@ jobs:
           python-version: '3.12'
       - run: pip install psutil pyinstaller
       - name: Build MieDashAgent.exe (Laptop L)
-        run: pyinstaller --onefile --noconsole --name MieDashAgent --add-data "web/dashboard.html;." agent/mieagent.py
+        run: pyinstaller --onefile --noconsole --name MieDashAgent --add-data "web/dashboard.html;." --add-data "web/manifest.json;." --add-data "web/icon-192.png;." --add-data "web/icon-512.png;." --add-data "web/apple-touch-icon.png;." agent/mieagent.py
       - uses: actions/upload-artifact@v4
         with:
           name: agent-windows
@@ -52,13 +52,30 @@ jobs:
       - name: Bungkus agent Laptop D
         run: |
           mkdir -p MieDashAgent-LaptopD
-          cp agent/mieagent.py agent/pasang-linux.sh web/dashboard.html MieDashAgent-LaptopD/
+          cp agent/mieagent.py agent/pasang-linux.sh web/dashboard.html web/manifest.json web/*.png MieDashAgent-LaptopD/
           chmod +x MieDashAgent-LaptopD/pasang-linux.sh
           zip -r MieDashAgent-LaptopD.zip MieDashAgent-LaptopD
       - uses: actions/upload-artifact@v4
         with:
           name: agent-linux
           path: MieDashAgent-LaptopD.zip
+
+  pages:
+    # Web app di https://mohdrozaimi205.github.io/MieDash/ — app & agent ambil versi terbaru dari sini
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sediakan laman
+        run: |
+          mkdir -p site
+          cp web/dashboard.html site/index.html
+          cp web/manifest.json web/*.png site/
+          touch site/.nojekyll
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
 
   release:
     needs: [ apk, agent-windows, agent-linux ]
@@ -79,4 +96,5 @@ jobs:
             - **MieDash.apk** → pasang di tablet Honor Pad X8
             - **MieDashAgent.exe** → jalankan di Laptop L (Windows)
             - **MieDashAgent-LaptopD.zip** → untuk Laptop D (Cutefish)
+            - **Web app** → https://mohdrozaimi205.github.io/MieDash/
           files: files/*

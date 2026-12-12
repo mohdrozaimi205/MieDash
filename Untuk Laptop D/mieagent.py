@@ -6,7 +6,7 @@ Linux   (Laptop D): python3 mieagent.py   (perlukan python3-psutil, playerctl)
 
 Port: 5005. Buka http://localhost:5005/setup di laptop untuk lihat alamat tablet.
 """
-import json, os, platform, re, shutil, socket, subprocess, sys, threading, time, webbrowser
+import json, os, platform, urllib.request, re, shutil, socket, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.0"
+VERSION = "1.1"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "Laptop D")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -124,6 +124,35 @@ def win_key(vk):
     u.keybd_event(vk, 0, 1 | 2, 0)    # + KEYUP
 
 
+PAGES = "https://mohdrozaimi205.github.io/MieDash/"
+_cache = {}
+
+
+def remote(name, ttl=600):
+    """Ambil fail terbaru dari GitHub Pages (supaya web app sentiasa terkini). None jika gagal."""
+    now = time.time()
+    c = _cache.get(name)
+    if c and now - c[0] < ttl:
+        return c[1]
+    try:
+        with urllib.request.urlopen(PAGES + name, timeout=4) as r:
+            data = r.read()
+        if name.endswith(".html") and b"MieDash" not in data:
+            raise ValueError
+        _cache[name] = (now, data)
+        return data
+    except Exception:
+        return c[1] if c else None
+
+
+def local(name):
+    p = os.path.join(base_dir(), name)
+    if os.path.exists(p):
+        with open(p, "rb") as f:
+            return f.read()
+    return None
+
+
 WIN_KEYS = {"prev": 0xB1, "next": 0xB0, "play": 0xB3, "voldown": 0xAE, "volup": 0xAF, "mute": 0xAD}
 
 
@@ -155,7 +184,18 @@ def linux_cmd(a):
     return False
 
 
+def shutdown():
+    if IS_WIN:
+        subprocess.Popen(["shutdown", "/s", "/t", "5"], creationflags=NOWIN)
+        return True
+    return try_cmds([["systemctl", "poweroff"], ["loginctl", "poweroff"],
+                     ["dbus-send", "--system", "--print-reply", "--dest=org.freedesktop.login1",
+                      "/org/freedesktop/login1", "org.freedesktop.login1.Manager.PowerOff", "boolean:true"]])
+
+
 def do_cmd(a):
+    if a == "shutdown":
+        return shutdown()
     if IS_WIN:
         if a == "lock":
             import ctypes
@@ -180,7 +220,7 @@ class H(BaseHTTPRequestHandler):
 
     def head(self, code=200, ctype="application/json"):
         self.send_response(code)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Type", ctype if ctype.startswith("image/") else ctype + "; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "*")
@@ -206,12 +246,16 @@ class H(BaseHTTPRequestHandler):
             self.head(200, "text/html")
             return self.wfile.write(SETUP.replace("%NAME%", NAME).replace("%IP%", f"{lan_ip()}")
                                     .replace("%V%", VERSION).encode())
-        if u.path in ("/", "/index.html"):
-            p = os.path.join(base_dir(), "dashboard.html")
-            if os.path.exists(p):
-                self.head(200, "text/html")
-                with open(p, "rb") as f:
-                    return self.wfile.write(f.read())
+        files = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+                 "/manifest.json": ("manifest.json", "application/manifest+json"),
+                 "/icon-192.png": ("icon-192.png", "image/png"), "/icon-512.png": ("icon-512.png", "image/png"),
+                 "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png")}
+        if u.path in files:
+            name, ctype = files[u.path]
+            data = remote(name) or local(name) or (local("dashboard.html") if name == "index.html" else None)
+            if data:
+                self.head(200, ctype)
+                return self.wfile.write(data)
         self.send_json({"error": "tiada"}, 404)
 
     do_POST = do_GET

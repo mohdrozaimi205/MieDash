@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MieDash</title>
 <meta name="claude:search" content="Dashboard skrin tablet mendatar dengan jam besar, tarikh, cuaca semasa dan ramalan setiap jam, statistik pemproses, memori dan grafik laptop, serta bar kawalan media. Panel gelap di kanan ada senarai to-do dan kalendar bulanan. Ada mod siang dan malam, dwibahasa BM dan English, seperti smart display atau desk dashboard.">
+<meta name="theme-color" content="#0f1d33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MieDash">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +91,9 @@ button,input,select{font:inherit}
 .media button:hover{background:#ffffff14}
 .media button:focus-visible,.seg button:focus-visible,.gear:focus-visible{outline:3px solid var(--acc)}
 .media .play{background:var(--acc);color:var(--navy)}
-.media .lock{flex:1.6;display:flex;gap:8px;justify-content:center;font-weight:700;font-size:15px}
+.media .off{color:#ff8a8a}
+.media .lock{flex:0 0 auto;display:flex;gap:8px;align-items:center;justify-content:center;font-weight:700;font-size:15px;white-space:nowrap;padding:0 14px}
+@media(max-width:1000px){.media .lock{padding:0 10px;font-size:14px;gap:6px}}
 .media svg{width:22px;height:22px;fill:currentColor}
 .sep{width:1px;height:28px;background:#ffffff26}
 </style>
@@ -104,6 +114,7 @@ button,input,select{font:inherit}
  <button aria-label="volume up"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM18 8h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg></button>
  <button aria-label="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l1.4-1.4L19.5 9.7l2.1-2.1L23 9l-2.1 2.1L23 13.2l-1.4 1.4-2.1-2.1-2.1 2.1L16 13.2l2.1-2.1z"/></svg></button>
  <button class="lock" aria-label="lock"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg><span data-i="lock">Kunci PC</span></button>
+ <button class="lock off" aria-label="shutdown"><svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM6.3 5.3l1.4 1.4A7 7 0 1 0 16.3 6.7l1.4-1.4A9 9 0 1 1 6.3 5.3z"/></svg><span data-i="shut">Shutdown</span></button>
 </div>
 </div>
 </section>
@@ -142,6 +153,20 @@ button,input,select{font:inherit}
 </aside>
 </div>
 <div class="toast" id="toast"></div>
+
+<style>
+.ask{background:var(--box);color:var(--ink);border-radius:24px;padding:24px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px;text-align:center}
+.ask svg{width:44px;height:44px;fill:#e5484d;margin:0 auto}
+.ask h3{margin:0;font-size:21px}.ask p{margin:0;color:var(--mute);font-size:15px}
+.ask .row{justify-content:center;margin-top:6px}
+.danger{background:#e5484d;color:#fff}
+a.st-link{color:inherit;text-decoration:underline}
+</style>
+<div class="modal" id="askM"><div class="ask" role="dialog" aria-modal="true">
+ <svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM6.3 5.3l1.4 1.4A7 7 0 1 0 16.3 6.7l1.4-1.4A9 9 0 1 1 6.3 5.3z"/></svg>
+ <h3 id="askT"></h3><p id="askP"></p>
+ <div class="row"><button type="button" class="cancel" id="askNo" data-i="cancel">Batal</button><button type="button" class="danger" id="askYes" data-i="shut">Shutdown</button></div>
+</div></div>
 
 <style>
 .modal{position:fixed;inset:0;background:#05080ecc;display:none;place-items:center;padding:16px;z-index:9}
@@ -184,7 +209,9 @@ button,input,select{font:inherit}
 
 <script>
 {
-const VER='1.2';
+const VER='1.3';
+const IN_APP=/MieDashApp/.test(navigator.userAgent);
+const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -194,21 +221,21 @@ const st=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ---------- Bahasa ---------- */
 const T={
 ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],dow:['I','S','R','K','J','S','A'],
- lock:'Kunci PC',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).',
+ lock:'Kunci PC',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Alamat ditunjuk oleh MieDash Agent bila dibuka di laptop (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
  check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
  cpu:'Pemproses',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan ⚙ untuk masukkan alamat '+n,needIpT:n=>'Masukkan alamat '+n+' dalam Tetapan dulu',
- act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
+ act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci',shutdown:'Sedang shutdown'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
  loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
  wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
 en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],dow:['M','T','W','T','F','S','S'],
- lock:'Lock PC',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'MieDash Agent shows the address when opened on the laptop (http://localhost:5005/setup).',
+ lock:'Lock PC',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'MieDash Agent shows the address when opened on the laptop (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
  check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
  cpu:'Processor',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Tap ⚙ to enter the '+n+' address',needIpT:n=>'Enter the '+n+' address in Settings first',
- act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
+ act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked',shutdown:'Shutting down'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
  loading:'Loading weather…',feels:'feels like',high:'High',low:'low',now:'Now',from:p=>p+' forecast from Open-Meteo',sample:'Sample weather — no internet connection',
  wx:['Clear','Partly cloudy','Overcast','Fog','Drizzle','Rain','Heavy rain','Thunderstorm'],modeNow:{day:'Day mode',night:'Night mode',auto:'Auto mode'}}};
 let cfg=ld('dash-cfg',{});
@@ -255,13 +282,14 @@ $('todo').addEventListener('click',e=>{const c=e.target.dataset;if(c.n!=null){to
 let cur=ld('dash-cur','L'),okAt={L:0,D:0},lastStats=null,lastState='';
 const NM={L:'Laptop L',D:'Laptop D'};
 const base=k=>{let ip=(cfg[k]||'').trim();if(!ip)return '';if(!/^https?:/.test(ip))ip='http://'+ip;if(!/:\d+$/.test(ip.replace(/^https?:\/\//,'')))ip+=':5005';return ip};
-async function get(k,path,ms=2500){const u=base(k);if(!u)throw 'noip';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
+async function get(k,path,ms=2500){const u=base(k);if(!u)throw 'noip';if(HTTPS_WEB)throw 'https';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(u+path,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
 function pill(n,s,v,txt){const w=v==null?0:v;return `<div class="st"><span class="f" style="width:${w}%"></span><div><span>${n}</span><small>${esc(s)}</small></div><strong>${esc(txt??(v==null?'—':v+'%'))}</strong></div>`}
 function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);
  if(!d){$('stats').innerHTML=pill(t.cpu,'—',null)+pill(t.mem,'—',null)+pill(t.gpu,'—',null);return}
  const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
 function setStatus(kind,d){const t=L(),n=NM[cur];lastState=kind;
+ if(kind==='https'){$('status').innerHTML=`<a class="st-link" href="${esc(base(cur))}">${esc(t.httpsOpen(n))}</a>`;return}
  $('status').textContent=kind==='ok'?t.connected(n)+(d&&d.bat?' · '+t.battery+' '+d.bat.pct+'%'+(d.bat.plug?' ⚡':''):''):kind==='bad'?t.notFound(n):t.needIp(n)}
 function seg(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur))}
 async function poll(){
@@ -269,18 +297,25 @@ async function poll(){
   if(!cfg[k]){dot.className='dot';if(k===cur){drawStats(null);setStatus('ip')}continue}
   if(k!==cur&&Date.now()-okAt[k]<15000)continue;
   try{const d=await get(k,'/stats');okAt[k]=Date.now();dot.className='dot ok';if(k===cur){drawStats(d);setStatus('ok',d)}}
-  catch(e){okAt[k]=0;dot.className='dot bad';if(k===cur){drawStats(null);setStatus('bad')}}}}
+  catch(e){okAt[k]=0;dot.className=e==='https'?'dot':'dot bad';if(k===cur){drawStats(null);setStatus(e==='https'?'https':'bad')}}}}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.k;st('dash-cur',cur);seg();okAt[cur]=0;poll()}));
 let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false}}
 
 /* ---------- Media & kunci ---------- */
-const ACT=['prev','play','next','voldown','volup','mute','lock'];
+const ACT=['prev','play','next','voldown','volup','mute','lock','shutdown'];
 let playing=false;
 document.querySelectorAll('.media button').forEach((b,i)=>b.addEventListener('click',async()=>{const a=ACT[i],t=L();
  if(a==='play'){playing=!playing;$('pi').innerHTML=playing?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M7 5v14l11-7z"/>'}
  if(!cfg[cur]){toast(t.needIpT(NM[cur]));return}
- try{const r=await get(cur,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+NM[cur]:t.unsupported(NM[cur]))}
- catch(e){toast(t.notFound(NM[cur]))}}));
+ if(HTTPS_WEB){location.href=base(cur);return}
+ if(a==='shutdown'){const k=cur;$('askT').textContent=t.askT(NM[k]);$('askP').textContent=t.askP;$('askM').classList.add('on');askFor=k;return}
+ send(cur,a)}));
+let askFor=null;
+async function send(k,a){const t=L();
+ try{const r=await get(k,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+NM[k]:a==='shutdown'?t.oldAgent(NM[k]):t.unsupported(NM[k]))}
+ catch(e){toast(t.notFound(NM[k]))}}
+$('askNo').addEventListener('click',()=>{$('askM').classList.remove('on');askFor=null});
+$('askYes').addEventListener('click',()=>{$('askM').classList.remove('on');if(askFor)send(askFor,'shutdown');askFor=null});
 
 /* ---------- Zon waktu solat JAKIM (titik cuaca anggaran) ---------- */
 const ZONES=[
