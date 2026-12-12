@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir -p site
           cp web/dashboard.html site/index.html
-          cp web/manifest.json web/*.png site/
+          cp web/manifest.json web/*.png web/version.json web/MieDash.apk site/
           touch site/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:
@@ -88,6 +88,10 @@ jobs:
         with:
           path: files
           merge-multiple: true
+      - name: Guna APK bertandatangan tetap (boleh update atas versi lama)
+        run: |
+          mv files/MieDash.apk files/MieDash-github-test.apk
+          cp web/MieDash.apk files/MieDash.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VER }}-b${{ github.run_number }}

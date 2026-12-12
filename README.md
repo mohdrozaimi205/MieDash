@@ -12,3 +12,8 @@ Dashboard tablet (jam, cuaca, to-do, kalendar) yang bersambung dengan **Laptop L
 Versi semasa ada dalam fail `VERSION`. Setiap push ke `main`, GitHub Actions bina `MieDash.apk`, `MieDashAgent.exe` dan `MieDashAgent-LaptopD.zip` ke **Releases**.
 
 Versi web: buka `http://ALAMAT-LAPTOP:5005` dalam Chrome tablet.
+
+## Cara terbitkan update
+1. Ubah `web/dashboard.html` (naikkan `const VER`) — tablet & web app terus dapat bila dibuka semula.
+2. Jika APK berubah: bina APK bertandatangan, letak sebagai `web/MieDash.apk`, naikkan `versionCode`/`versionName` dalam `web/version.json` dan fail `VERSION`.
+3. Push ke `main`. App di tablet akan keluarkan kotak **Versi baru tersedia → Kemas kini**.
