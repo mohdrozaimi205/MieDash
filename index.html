@@ -181,9 +181,24 @@ a.st-link{color:inherit;text-decoration:underline}
  <h3 id="pcT"></h3>
  <label><span data-i="pcName">Nama laptop</span><input id="pcN" maxlength="24" data-ip="pcNameEg" placeholder="cth Laptop Ali" required></label>
  <label><span data-i="pcIp">Alamat laptop</span><input id="pcI" inputmode="decimal" data-ip="egL" placeholder="cth 192.168.1.20" required></label>
+ <div class="ipSlot"></div>
  <p data-i="ipHelp">Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).</p>
  <div class="row"><button type="button" class="cancel" id="pcDel" data-i="del" style="margin-right:auto;color:#e5484d">Padam</button><button type="button" class="cancel" id="pcX" data-i="cancel">Batal</button><button class="save" data-i="save">Simpan</button></div>
 </form></div>
+<style>
+.ipg{background:var(--soft);border-radius:16px;padding:4px 14px}
+.ipg summary{cursor:pointer;font-weight:700;font-size:14px;min-height:42px;display:flex;align-items:center}
+.ipg h4{margin:10px 0 4px;font-size:14px}
+.ipg ol{margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.6}
+.ipg code{background:var(--box);border-radius:6px;padding:1px 6px;font-size:13px}
+.ipg p{margin:4px 0 10px!important}
+</style>
+<template id="ipT"><details class="ipg full"><summary data-i="ipGuide">Cara cari alamat IP laptop</summary><div class="ipgb"></div></details></template>
+<div class="modal" id="updM"><div class="ask" role="dialog" aria-modal="true">
+ <svg viewBox="0 0 24 24" style="fill:var(--acc)"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 5h2v6h3l-4 4-4-4h3z"/></svg>
+ <h3 id="updT"></h3><p id="updP"></p>
+ <div class="row"><button type="button" class="cancel" id="updNo" data-i="later">Nanti</button><button type="button" class="save" id="updYes" data-i="updNow">Kemas kini</button></div>
+</div></div>
 <div class="modal" id="askM"><div class="ask" role="dialog" aria-modal="true">
  <svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM6.3 5.3l1.4 1.4A7 7 0 1 0 16.3 6.7l1.4-1.4A9 9 0 1 1 6.3 5.3z"/></svg>
  <h3 id="askT"></h3><p id="askP"></p>
@@ -221,6 +236,7 @@ a.st-link{color:inherit;text-decoration:underline}
  <label><span data-i="zone">Lokasi cuaca (zon waktu solat)</span><select id="city"></select></label>
  <div class="fld"><span data-i="mode">Mod paparan</span><div class="chips" id="modeCh"><button type="button" data-v="auto" data-i="auto">Auto</button><button type="button" data-v="day" data-i="day">Siang</button><button type="button" data-v="night" data-i="night">Malam</button></div></div>
  <div class="fld"><span data-i="lang">Bahasa</span><div class="chips" id="langCh"><button type="button" data-v="ms">Bahasa Melayu</button><button type="button" data-v="en">English</button></div></div>
+ <div class="full ipSlot"></div>
  <p class="full" data-i="autoHelp">Auto: mod malam bermula 7 malam hingga 7 pagi.</p>
  <div class="upd"><span id="updTxt"></span><button type="button" id="chk" data-i="check">Semak kemas kini</button><a id="dl" href="https://github.com/mohdrozaimi205/MieDash/releases/latest" target="_blank" rel="noopener" data-i="open">Buka Releases</a></div>
  <div class="row"><button type="button" class="cancel" id="cx" data-i="cancel">Batal</button><button class="save" data-i="save">Simpan</button></div>
@@ -228,7 +244,8 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.4';
+const VER='1.5';
+const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
 const $=id=>document.getElementById(id);
@@ -240,7 +257,8 @@ const st=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ---------- Bahasa ---------- */
 const T={
 ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],dow:['I','S','R','K','J','S','A'],
- lock:'Kunci PC',addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
+ lock:'Kunci PC',ipGuide:'Cara cari alamat IP laptop',later:'Nanti',updNow:'Kemas kini',updT:v=>'Versi baru '+v+' tersedia',updP:'Tekan Kemas kini. App akan muat turun dan buka skrin pasang. Tekan Pasang / Install.',dl:'Memuat turun kemas kini…',
+ ipHtml:`<h4>🪟 Windows</h4><ol><li>Tekan <b>Win + R</b></li><li>Taip <code>cmd</code> → Enter</li><li>Taip <code>ipconfig</code> → Enter</li><li>Tengok <b>IPv4 Address</b> (cth 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Tekan <b>Ctrl + Alt + T</b></li><li>Taip <code>hostname -I</code> → Enter</li><li>Nombor <b>pertama</b> ialah IP (cth 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Tekan <b>Cmd + Space</b> → taip <code>Terminal</code> → Enter</li><li>Taip <code>ipconfig getifaddr en0</code> → Enter</li><li>Nombor yang keluar ialah IP (cth 192.168.1.30)</li></ol><p>Abaikan 127.0.0.1. Laptop & tablet mesti guna WiFi yang sama.</p>`,addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
  check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
@@ -249,7 +267,8 @@ ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Jan
  loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
  wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
 en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],dow:['M','T','W','T','F','S','S'],
- lock:'Lock PC',addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
+ lock:'Lock PC',ipGuide:'How to find the laptop IP address',later:'Later',updNow:'Update',updT:v=>'Version '+v+' is available',updP:'Tap Update. The app downloads it and opens the install screen. Tap Install.',dl:'Downloading update…',
+ ipHtml:`<h4>🪟 Windows</h4><ol><li>Press <b>Win + R</b></li><li>Type <code>cmd</code> → Enter</li><li>Type <code>ipconfig</code> → Enter</li><li>Look for <b>IPv4 Address</b> (e.g. 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Press <b>Ctrl + Alt + T</b></li><li>Type <code>hostname -I</code> → Enter</li><li>The <b>first</b> number is the IP (e.g. 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Press <b>Cmd + Space</b> → type <code>Terminal</code> → Enter</li><li>Type <code>ipconfig getifaddr en0</code> → Enter</li><li>The number shown is the IP (e.g. 192.168.1.30)</li></ol><p>Ignore 127.0.0.1. The laptop and tablet must be on the same WiFi.</p>`,addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
  check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
@@ -266,7 +285,8 @@ const L=()=>T[cfg.lang]||T.ms;
 function applyLang(){const t=L();document.documentElement.lang=cfg.lang==='en'?'en':'ms';
  document.querySelectorAll('[data-i]').forEach(e=>{const v=t[e.dataset.i];if(typeof v==='string')e.textContent=v});
  document.querySelectorAll('[data-ip]').forEach(e=>{const v=t[e.dataset.ip];if(typeof v==='string')e.placeholder=v});
- $('ver').textContent=t.version+' '+VER}
+ $('ver').textContent=t.version+' '+VER;
+ document.querySelectorAll('.ipSlot').forEach(sl=>{if(!sl.firstChild)sl.appendChild($('ipT').content.cloneNode(true));sl.querySelector('summary').textContent=t.ipGuide;sl.querySelector('.ipgb').innerHTML=t.ipHtml})}
 
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1700)}
 
@@ -397,11 +417,19 @@ $('sf').addEventListener('submit',e=>{e.preventDefault();const z=$('city').value
 /* Semak kemas kini dari GitHub Releases (tag seperti v1.2-b15) */
 const vnum=s=>{const m=String(s||'').match(/(\d+)\.(\d+)(?:\.(\d+))?/);return m?[+m[1],+m[2],+(m[3]||0)]:null};
 const newer=(a,b)=>{for(let i=0;i<3;i++){if(a[i]!==b[i])return a[i]>b[i]}return false};
-$('chk').addEventListener('click',async()=>{const t=L();$('updTxt').textContent=t.checking;
- try{const r=await fetch('https://api.github.com/repos/mohdrozaimi205/MieDash/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
-  const v=vnum(j.tag_name)||vnum(j.name);if(j.html_url)$('dl').href=j.html_url;
-  $('updTxt').textContent=v&&newer(v,vnum(VER))?t.newer(v.slice(0,2).join('.')):t.version+' '+VER+' — '+t.latest}
- catch(e){$('updTxt').textContent=t.noCheck}});
+/* Kemas kini: app Android semak version.json di Pages; jika ada APK baru → muat turun & pasang */
+const PAGES='https://mohdrozaimi205.github.io/MieDash/';
+let updInfo=null;
+async function checkUpdate(manual){const t=L();if(manual)$('updTxt').textContent=t.checking;
+ try{const r=await fetch(PAGES+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+  if(APP){const have=+APP.versionCode()||0;
+   if(j.versionCode>have){updInfo=j;$('updT').textContent=t.updT(j.versionName);$('updP').textContent=t.updP;$('modal').classList.remove('on');$('updM').classList.add('on');if(manual)$('updTxt').textContent=t.newer(j.versionName);return}
+   if(manual)$('updTxt').textContent=t.version+' '+(APP.versionName()||VER)+' — '+t.latest;return}
+  const v=vnum(j.versionName);if(manual)$('updTxt').textContent=v&&newer(v,vnum(VER))?t.newer(j.versionName):t.version+' '+VER+' — '+t.latest}
+ catch(e){if(manual)$('updTxt').textContent=t.noCheck}}
+$('chk').addEventListener('click',()=>checkUpdate(true));
+$('updNo').addEventListener('click',()=>$('updM').classList.remove('on'));
+$('updYes').addEventListener('click',()=>{$('updM').classList.remove('on');if(APP&&updInfo){toast(L().dl);APP.update(updInfo.apk)}else if(updInfo)location.href=updInfo.apk});
 
 /* Bila dibuka dari agent laptop, isi alamat laptop itu secara automatik */
 if(location.port==='5005'){fetch('/stats').then(r=>r.json()).then(d=>{const h=location.hostname;if(!cfg.pcs.some(p=>p.ip.replace(/^https?:\/\//,'').split(':')[0]===h)){const id='p'+Date.now().toString(36);cfg.pcs.push({id,name:d.name||d.host||'Laptop',ip:h});st('dash-cfg',cfg);if(!cur){cur=id;st('dash-cur',cur)}seg();poll()}}).catch(()=>{})}
@@ -444,7 +472,7 @@ refreshAll();seg();
 setInterval(tick,1000);setInterval(cal,60000);
 loop();setInterval(loop,2000);
 start();setInterval(start,15*60000);
-fit();setTimeout(fit,800);if(document.fonts)document.fonts.ready.then(fit);
+fit();setTimeout(fit,800);if(APP)setTimeout(()=>checkUpdate(false),4000);if(document.fonts)document.fonts.ready.then(fit);
 }
 </script>
 </body>
