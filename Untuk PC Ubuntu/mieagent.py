@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.5-ubuntu"
+VERSION = "1.6-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -181,7 +181,7 @@ def stats():
         "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
         "name": NAME, "os": platform.system(), "host": socket.gethostname(), "v": VERSION,
         "cpu": {"pct": round(psutil.cpu_percent(None)), "label": kipas},
-        "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {m.total/2**30:.0f} GB"},
+        "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {-int(-m.total // 2**30)} GB"},
         "disk": disk_info(),
         "gpu": {"pct": None, "temp": temp, "label": f"↓{speed(NET['down'])} ↑{speed(NET['up'])}"}, "bat": b, "t": int(time.time()),
     }
