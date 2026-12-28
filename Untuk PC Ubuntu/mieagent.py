@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.4-ubuntu"
+VERSION = "1.5-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -138,12 +138,30 @@ def fans():
         return []
 
 
+def disk_of(dev):
+    """/dev/nvme0n1p2 -> nvme0n1 (disk fizikal bagi satu partition)."""
+    name = os.path.basename(os.path.realpath(dev))
+    path = os.path.realpath("/sys/class/block/" + name)
+    return os.path.basename(os.path.dirname(path)) if os.path.exists(path + "/partition") else name
+
+
 def disk_info():
-    """Pemacu utama: C: di Windows, / di Linux."""
+    """Jumlah semua partition (C + D) pada disk dalaman yang sama dengan sistem."""
     try:
-        d = psutil.disk_usage("C:\\" if IS_WIN else "/")
-        unit = 2**30 if IS_WIN else 1e9
-        return {"pct": round(d.percent), "label": f"{d.used/unit:.0f} / {d.total/unit:.0f} GB"}
+        parts = {}
+        for q in psutil.disk_partitions():
+            parts.setdefault(q.device, q.mountpoint)
+        root = next((d for d, m in parts.items() if m == "/"), None)
+        mounts = [m for d, m in parts.items() if root and disk_of(d) == disk_of(root)] or ["/"]
+        used = total = 0
+        for m in mounts:
+            try:
+                u = psutil.disk_usage(m)
+            except OSError:
+                continue
+            used += u.used
+            total += u.total
+        return {"pct": round(used * 100 / total), "label": f"{used/1e9:.0f} / {total/1e9:.0f} GB"}
     except Exception:
         return None
 
