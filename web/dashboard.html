@@ -390,11 +390,11 @@ $('menu').addEventListener('click',e=>{const sb=e.target.closest('[data-s]'),eb=
  if(eb)return openPc(eb.dataset.e);if(sb)return pick(sb.dataset.s);if(e.target.closest('#addPc'))openPc(null)});
 $('pcX').addEventListener('click',()=>$('pcM').classList.remove('on'));
 $('pcF').addEventListener('submit',e=>{e.preventDefault();const name=$('pcN').value.trim(),ip=$('pcI').value.trim();if(!name||!ip)return;
- if(editing){const p=pc(editing);if(AUTO){const a=autoState();if(a.on&&a.ip===p.ip)APP.autoSet(true,ip,name)}p.name=name;p.ip=ip;delete S[editing]}else{const id='p'+Date.now().toString(36);cfg.pcs.push({id,name,ip});cur=id;st('dash-cur',cur);toast(L().added(name))}
+ if(editing){const p=pc(editing);if(JAGA){const a=autoState();if(a.on&&a.ip===p.ip)APP.autoSet(true,ip,name)}p.name=name;p.ip=ip;delete S[editing]}else{const id='p'+Date.now().toString(36);cfg.pcs.push({id,name,ip});cur=id;st('dash-cur',cur);toast(L().added(name))}
  st('dash-cfg',cfg);$('pcM').classList.remove('on');seg();poll()});
 $('pcDel').addEventListener('click',()=>{const p=pc(editing);if(!p)return;
  if($('pcDel').dataset.sure!=='1'){$('pcDel').dataset.sure='1';$('pcDel').textContent=L().delAsk(p.name);setTimeout(()=>{$('pcDel').dataset.sure='';$('pcDel').textContent=L().del},3000);return}
- if(AUTO){const a=autoState();if(a.on&&a.ip===pc(editing)?.ip)APP.autoSet(false,'','')}
+ if(JAGA){const a=autoState();if(a.on&&a.ip===pc(editing)?.ip)APP.autoSet(false,'','')}
  cfg.pcs=cfg.pcs.filter(x=>x.id!==editing);if(cur===editing){cur=cfg.pcs[0]?.id||null;st('dash-cur',cur)}st('dash-cfg',cfg);$('pcDel').dataset.sure='';$('pcM').classList.remove('on');seg();poll()});
 let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false}}
 
@@ -500,12 +500,12 @@ $('zq').addEventListener('input',()=>{drawZones($('zq').value);if($('city').opti
 /* ---------- Tetapan ---------- */
 let draft={};
 /* Buka sendiri bila PC hidup (hanya dalam APK 2.1 ke atas) */
-const AUTO=!!(APP&&APP.autoGet);
+const JAGA=!!(APP&&APP.autoGet);
 const autoState=()=>{try{return JSON.parse(APP.autoGet())}catch(e){return{}}};
 function autoNeed(){const t=L(),a=autoState();$('autoN').innerHTML=!a.on?'':a.open&&a.stay?`<span>${esc(t.autoOk)}</span>`:`<span>${esc(a.open?t.autoStay:t.autoOpen)}</span><button type="button" id="autoP">${esc(t.autoGive)}</button>`}
-function autoUI(){if(!AUTO)return;const a=autoState();$('autoB').hidden=false;
+function autoUI(){if(!JAGA)return;const a=autoState();$('autoB').hidden=false;
  $('autoS').innerHTML=`<option value="">${esc(L().autoOff)}</option>`+cfg.pcs.map(p=>`<option value="${esc(p.id)}"${a.on&&p.ip===a.ip?' selected':''}>${esc(p.name)}</option>`).join('');autoNeed()}
-if(AUTO){$('autoS').addEventListener('change',e=>{const p=pc(e.target.value);APP.autoSet(!!p,p?p.ip:'',p?p.name:'');autoNeed()});
+if(JAGA){$('autoS').addEventListener('change',e=>{const p=pc(e.target.value);APP.autoSet(!!p,p?p.ip:'',p?p.name:'');autoNeed()});
  $('autoN').addEventListener('click',e=>{if(e.target.id==='autoP')APP.autoPermit()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoNeed()});addEventListener('focus',autoNeed)}
 function chips(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
