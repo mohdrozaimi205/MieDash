@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""MieDash Agent - hantar statistik laptop ke tablet & terima arahan (media, kunci PC).
+
+Windows (Laptop L): jalankan MieDashAgent.exe
+Linux   (Laptop D): python3 mieagent.py   (perlukan python3-psutil, playerctl)
+
+Port: 5005. Buka http://localhost:5005/setup di laptop untuk lihat alamat tablet.
+"""
+import html, json, os, platform, urllib.request, re, shutil, socket, subprocess, sys, threading, time, webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+import psutil
+
+PORT = 5005
+IS_WIN = os.name == "nt"
+VERSION = "1.4-ubuntu"
+NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
+NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
+
+
+def base_dir():
+    return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+def run(cmd, timeout=3):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=NOWIN)
+        return r.returncode, r.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def lan_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
+def cpu_model():
+    name = ""
+    if IS_WIN:
+        try:
+            import winreg
+            k = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0")
+            name = winreg.QueryValueEx(k, "ProcessorNameString")[0]
+        except Exception:
+            name = platform.processor()
+    else:
+        try:
+            with open("/proc/cpuinfo") as f:
+                for line in f:
+                    if line.startswith("model name"):
+                        name = line.split(":", 1)[1]
+                        break
+        except Exception:
+            pass
+    name = re.sub(r"\((R|TM|tm|r)\)|CPU|Processor|with .*|@.*|\d+th Gen|Core", " ", name)
+    name = re.sub(r"\s+", " ", name).strip()
+    return name or "CPU"
+
+
+CPU_NAME = cpu_model()
+HAS_NVSMI = shutil.which("nvidia-smi") is not None
+
+
+def cpu_temp():
+    try:
+        t = psutil.sensors_temperatures()
+        for key in ("coretemp", "k10temp", "acpitz", "cpu_thermal"):
+            if key in t and t[key]:
+                return round(t[key][0].current)
+    except Exception:
+        pass
+    return None
+
+
+def gpu_info():
+    if HAS_NVSMI:
+        code, out = run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,name",
+                         "--format=csv,noheader,nounits"])
+        if code == 0 and out:
+            p = [x.strip() for x in out.splitlines()[0].split(",")]
+            try:
+                name = re.sub(r"NVIDIA|GeForce|Laptop GPU", "", p[4]).strip()
+                return {"pct": int(p[0]), "temp": int(p[1]),
+                        "label": f"{name} · {p[1]}°C · {int(p[2])/1024:.1f}/{int(p[3])/1024:.0f} GB"}
+            except Exception:
+                pass
+    t = cpu_temp()
+    return {"pct": None, "temp": t, "label": "Suhu sistem" if t is not None else "Tiada data GPU"}
+
+
+psutil.cpu_percent(None)
+
+
+# ---------- Kipas & network (PC Ubuntu) ----------
+NET = {"down": 0.0, "up": 0.0}
+VIRTUAL = ("lo", "docker", "veth", "br-", "virbr", "wg", "tun", "tap")
+
+
+def net_totals():
+    d = u = 0
+    for n, c in psutil.net_io_counters(pernic=True).items():
+        if not n.startswith(VIRTUAL):
+            d += c.bytes_recv
+            u += c.bytes_sent
+    return d, u
+
+
+def net_loop():
+    last, t0 = net_totals(), time.monotonic()
+    while True:
+        time.sleep(2)
+        try:
+            cur, t1 = net_totals(), time.monotonic()
+            NET["down"] = max(0, cur[0] - last[0]) / (t1 - t0)
+            NET["up"] = max(0, cur[1] - last[1]) / (t1 - t0)
+            last, t0 = cur, t1
+        except Exception:
+            pass
+
+
+def speed(b):
+    return f"{b/1e6:.1f}MB" if b >= 1e6 else f"{b/1e3:.0f}KB"
+
+
+def fans():
+    """Senarai RPM semua kipas yang berpusing."""
+    try:
+        return [int(f.current) for g in psutil.sensors_fans().values() for f in g if f.current > 0]
+    except Exception:
+        return []
+
+
+def disk_info():
+    """Pemacu utama: C: di Windows, / di Linux."""
+    try:
+        d = psutil.disk_usage("C:\\" if IS_WIN else "/")
+        unit = 2**30 if IS_WIN else 1e9
+        return {"pct": round(d.percent), "label": f"{d.used/unit:.0f} / {d.total/unit:.0f} GB"}
+    except Exception:
+        return None
+
+
+def stats():
+    m = psutil.virtual_memory()
+    b = None
+    try:
+        bt = psutil.sensors_battery()
+        if bt:
+            b = {"pct": round(bt.percent), "plug": bool(bt.power_plugged)}
+    except Exception:
+        pass
+    f, temp = fans(), cpu_temp()
+    kipas = f"Kipas {max(f)} RPM" if f else "Kipas: tiada sensor"
+    return {
+        "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
+        "name": NAME, "os": platform.system(), "host": socket.gethostname(), "v": VERSION,
+        "cpu": {"pct": round(psutil.cpu_percent(None)), "label": kipas},
+        "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {m.total/2**30:.0f} GB"},
+        "disk": disk_info(),
+        "gpu": {"pct": None, "temp": temp, "label": f"↓{speed(NET['down'])} ↑{speed(NET['up'])}"}, "bat": b, "t": int(time.time()),
+    }
+
+
+# ---------- Arahan ----------
+def win_key(vk):
+    import ctypes
+    u = ctypes.windll.user32
+    u.keybd_event(vk, 0, 1, 0)        # KEYEVENTF_EXTENDEDKEY
+    u.keybd_event(vk, 0, 1 | 2, 0)    # + KEYUP
+
+
+PAGES = "https://mohdrozaimi205.github.io/MieDash/"
+_cache = {}
+
+
+def remote(name, ttl=600):
+    """Ambil fail terbaru dari GitHub Pages (supaya web app sentiasa terkini). None jika gagal."""
+    now = time.time()
+    c = _cache.get(name)
+    if c and now - c[0] < ttl:
+        return c[1]
+    try:
+        with urllib.request.urlopen(PAGES + name, timeout=4) as r:
+            data = r.read()
+        if name.endswith(".html") and b"MieDash" not in data:
+            raise ValueError
+        _cache[name] = (now, data)
+        return data
+    except Exception:
+        return c[1] if c else None
+
+
+def local(name):
+    p = os.path.join(base_dir(), name)
+    if os.path.exists(p):
+        with open(p, "rb") as f:
+            return f.read()
+    return None
+
+
+WIN_KEYS = {"prev": 0xB1, "next": 0xB0, "play": 0xB3, "voldown": 0xAE, "volup": 0xAF, "mute": 0xAD}
+
+
+def try_cmds(cmds):
+    for c in cmds:
+        if shutil.which(c[0]) and run(c)[0] == 0:
+            return True
+    return False
+
+
+# ---------- YouTube Music (butang Play) ----------
+DATA = os.path.join(os.path.expanduser("~"), ".local", "share", "miedash")
+LINK_FILE = os.path.join(DATA, "lagu.txt")
+YTM_PROFILE = os.path.join(DATA, "ytmusic")   # profil Chrome berasingan untuk muzik
+YTM_HOME = "https://music.youtube.com/"
+_ytm = {"at": 0.0}
+_ytm_lock = threading.Lock()
+
+
+def clean_link(text):
+    """Tukar pautan YouTube / YouTube Music kepada pautan yang terus main. None jika tak sah."""
+    try:
+        u = urlparse(text.strip())
+        host = (u.hostname or "").lower()
+    except ValueError:
+        return None
+    if u.scheme != "https":
+        return None
+    q = parse_qs(u.query)
+    vid, lst = q.get("v", [""])[0], q.get("list", [""])[0]
+    if host == "youtu.be":
+        vid = u.path.strip("/")
+    elif host not in ("music.youtube.com", "www.youtube.com", "youtube.com", "m.youtube.com"):
+        return None
+    ok = re.compile(r"[A-Za-z0-9_-]+").fullmatch
+    parts = [f"{k}={v}" for k, v in (("v", vid), ("list", lst)) if v and ok(v)]
+    return YTM_HOME + "watch?" + "&".join(parts) if parts else None
+
+
+def saved_link():
+    try:
+        with open(LINK_FILE) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def save_link(link):
+    os.makedirs(DATA, exist_ok=True)
+    with open(LINK_FILE, "w") as f:
+        f.write(link)
+
+
+def ytm_proc():
+    """Proses utama tetingkap YouTube Music MieDash, jika masih terbuka."""
+    want = "--user-data-dir=" + YTM_PROFILE
+    for pr in psutil.process_iter(["cmdline"]):
+        c = pr.info["cmdline"] or []
+        joined = " ".join(c)
+        if want in joined and "--type=" not in joined and "chrome" in joined:
+            return pr
+    return None
+
+
+def players():
+    code, out = run(["playerctl", "-l"])
+    return out.splitlines() if code == 0 else []
+
+
+def ytm_player():
+    pr = ytm_proc()
+    if pr:
+        for n in players():
+            if n.endswith(f"instance{pr.pid}"):
+                return n
+    return None
+
+
+def status(name):
+    return run(["playerctl", "-p", name, "status"])[1]
+
+
+def ytm_nudge():
+    """Jika lagu dimuat tetapi tidak bermula sendiri, tekan main."""
+    for _ in range(12):
+        time.sleep(2)
+        n = ytm_player()
+        if n:
+            if status(n) != "Playing":
+                run(["playerctl", "-p", n, "play"])
+            return
+
+
+def ytm_open():
+    chrome = shutil.which("google-chrome") or shutil.which("google-chrome-stable") or shutil.which("chromium")
+    link = saved_link() or YTM_HOME
+    if not chrome:
+        return try_cmds([["xdg-open", link]])
+    old = ytm_proc()
+    if old:
+        old.terminate()
+        try:
+            old.wait(4)
+        except psutil.TimeoutExpired:
+            old.kill()
+    subprocess.Popen([chrome, "--user-data-dir=" + YTM_PROFILE, "--app=" + link, "--no-first-run",
+                      "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    _ytm["at"] = time.monotonic()
+    if saved_link():
+        threading.Thread(target=ytm_nudge, daemon=True).start()
+    return True
+
+
+def play_button():
+    """Ada lagu sedang main -> jeda. Jika tidak -> sambung / buka YouTube Music."""
+    with _ytm_lock:
+        for n in players():
+            if status(n) == "Playing":
+                return run(["playerctl", "-p", n, "pause"])[0] == 0
+        n = ytm_player()
+        if n:
+            return run(["playerctl", "-p", n, "play"])[0] == 0
+        pr = ytm_proc()
+        if pr and (not saved_link() or time.monotonic() - _ytm["at"] < 25):
+            return True   # masih memuat, atau pengguna sedang pilih lagu / log masuk
+        return ytm_open()
+
+
+def linux_cmd(a):
+    if a == "play":
+        return play_button()
+    if a in ("prev", "next"):
+        n = ytm_player()
+        if n and run(["playerctl", "-p", n, {"prev": "previous", "next": "next"}[a]])[0] == 0:
+            return True
+        arg = {"prev": "previous", "next": "next", "play": "play-pause"}[a]
+        return try_cmds([["playerctl", arg], ["xdotool", "key", {"prev": "XF86AudioPrev", "next": "XF86AudioNext", "play": "XF86AudioPlay"}[a]]])
+    if a in ("volup", "voldown"):
+        s = "+5%" if a == "volup" else "-5%"
+        return try_cmds([["pactl", "set-sink-volume", "@DEFAULT_SINK@", s],
+                         ["amixer", "-q", "-D", "pulse", "sset", "Master", s.strip("+-") + ("+" if a == "volup" else "-")],
+                         ["amixer", "-q", "sset", "Master", s.strip("+-") + ("+" if a == "volup" else "-")]])
+    if a == "mute":
+        return try_cmds([["pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle"], ["amixer", "-q", "sset", "Master", "toggle"]])
+    if a == "lock":
+        if shutil.which("cutefish-screenlocker"):
+            subprocess.Popen(["cutefish-screenlocker"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        return try_cmds([["loginctl", "lock-session"], ["xdg-screensaver", "lock"],
+                         ["dbus-send", "--session", "--dest=org.freedesktop.ScreenSaver", "--type=method_call",
+                          "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver.Lock"]])
+    return False
+
+
+def shutdown():
+    if IS_WIN:
+        subprocess.Popen(["shutdown", "/s", "/t", "5"], creationflags=NOWIN)
+        return True
+    return try_cmds([["systemctl", "poweroff"], ["loginctl", "poweroff"],
+                     ["dbus-send", "--system", "--print-reply", "--dest=org.freedesktop.login1",
+                      "/org/freedesktop/login1", "org.freedesktop.login1.Manager.PowerOff", "boolean:true"]])
+
+
+def do_cmd(a):
+    if a == "shutdown":
+        return shutdown()
+    if IS_WIN:
+        if a == "lock":
+            import ctypes
+            return bool(ctypes.windll.user32.LockWorkStation())
+        if a in WIN_KEYS:
+            win_key(WIN_KEYS[a])
+            return True
+        return False
+    return linux_cmd(a)
+
+
+SETUP = """<!DOCTYPE html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MieDash Agent</title><style>body{margin:0;font:18px/1.5 system-ui,sans-serif;background:#0f1d33;color:#fff;display:grid;place-items:center;min-height:100vh;text-align:center}
+b{display:block;font-size:44px;color:#5cc8f0;margin:10px 0}small{color:#9fb0c8}</style>
+<div><div>MieDash Agent sedang berjalan di <strong>%NAME%</strong></div><b>%IP%</b>
+<div>Masukkan alamat ini dalam Tetapan dashboard di tablet.</div><form method="post" action="/lagu" style="margin:34px auto 20px;max-width:560px">
+<label for="l">Lagu untuk butang Play (tampal pautan YouTube Music)</label>
+<input id="l" name="link" value="%LINK%" placeholder="https://music.youtube.com/playlist?list=..." style="box-sizing:border-box;width:100%;font:16px system-ui;padding:13px;margin:10px 0;border:0;border-radius:10px">
+<button style="font:700 17px system-ui;padding:12px 28px;border:0;border-radius:10px;background:#5cc8f0;color:#0f1d33;cursor:pointer">Simpan</button>
+<p role="status">%MSG%</p></form><small>Port 5005 · versi %V%</small></div></html>"""
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def head(self, code=200, ctype="application/json"):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype if ctype.startswith("image/") else ctype + "; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def do_OPTIONS(self):
+        self.head(204)
+
+    def send_json(self, obj, code=200):
+        self.head(code)
+        self.wfile.write(json.dumps(obj).encode())
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path == "/stats":
+            return self.send_json(stats())
+        if u.path == "/cmd":
+            a = parse_qs(u.query).get("a", [""])[0]
+            return self.send_json({"ok": do_cmd(a), "a": a})
+        if u.path == "/setup":
+            return self.setup_page()
+        files = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
+                 "/manifest.json": ("manifest.json", "application/manifest+json"),
+                 "/icon-192.png": ("icon-192.png", "image/png"), "/icon-512.png": ("icon-512.png", "image/png"),
+                 "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png")}
+        if u.path in files:
+            name, ctype = files[u.path]
+            data = remote(name) or local(name) or (local("dashboard.html") if name == "index.html" else None)
+            if data:
+                self.head(200, ctype)
+                return self.wfile.write(data)
+        self.send_json({"error": "tiada"}, 404)
+
+    def setup_page(self, msg=""):
+        self.head(200, "text/html")
+        self.wfile.write(SETUP.replace("%NAME%", NAME).replace("%IP%", lan_ip()).replace("%V%", VERSION)
+                         .replace("%LINK%", html.escape(saved_link() or "", quote=True)).replace("%MSG%", msg).encode())
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/lagu":
+            return self.do_GET()
+        n = min(int(self.headers.get("Content-Length") or 0), 4096)
+        link = clean_link(parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("link", [""])[0])
+        if not link:
+            return self.setup_page("Pautan tidak sah. Salin pautan lagu atau playlist dari YouTube Music.")
+        save_link(link)
+        self.setup_page("Disimpan. Tekan Play di tablet untuk main.")
+
+
+def watch_self():
+    """Bila fail ini dikemas kini, hidupkan semula agent sendiri (tak perlu restart PC)."""
+    me = os.path.abspath(__file__)
+    start = last = os.path.getmtime(me)
+    while True:
+        time.sleep(5)
+        try:
+            now = os.path.getmtime(me)
+            if now != start and now == last:
+                with open(me, encoding="utf-8") as f:
+                    compile(f.read(), me, "exec")
+                os.execv(sys.executable, [sys.executable, me] + sys.argv[1:])
+            last = now
+        except Exception:
+            pass
+
+
+def main():
+    try:
+        srv = ThreadingHTTPServer(("0.0.0.0", PORT), H)
+    except OSError:
+        print(f"Port {PORT} sudah digunakan - agent mungkin sudah berjalan.")
+        return
+    threading.Thread(target=net_loop, daemon=True).start()
+    threading.Thread(target=watch_self, daemon=True).start()
+    print(f"MieDash Agent ({NAME}) berjalan: http://{lan_ip()}:{PORT}")
+    flag = os.path.join(os.path.expanduser("~"), ".miedash_setup_shown")
+    if not os.path.exists(flag) and "--no-browser" not in sys.argv:
+        try:
+            open(flag, "w").close()
+            threading.Timer(1.5, lambda: webbrowser.open(f"http://localhost:{PORT}/setup")).start()
+        except Exception:
+            pass
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

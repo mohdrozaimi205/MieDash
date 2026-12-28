@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.1"
+VERSION = "1.2"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "Laptop D")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -99,6 +99,16 @@ def gpu_info():
 psutil.cpu_percent(None)
 
 
+def disk_info():
+    """Pemacu utama: C: di Windows, / di Linux."""
+    try:
+        d = psutil.disk_usage("C:\\" if IS_WIN else "/")
+        unit = 2**30 if IS_WIN else 1e9
+        return {"pct": round(d.percent), "label": f"{d.used/unit:.0f} / {d.total/unit:.0f} GB"}
+    except Exception:
+        return None
+
+
 def stats():
     m = psutil.virtual_memory()
     b = None
@@ -112,6 +122,7 @@ def stats():
         "name": NAME, "os": platform.system(), "host": socket.gethostname(), "v": VERSION,
         "cpu": {"pct": round(psutil.cpu_percent(None)), "label": CPU_NAME},
         "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {m.total/2**30:.0f} GB"},
+        "disk": disk_info(),
         "gpu": gpu_info(), "bat": b, "t": int(time.time()),
     }
 

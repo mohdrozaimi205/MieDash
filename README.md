@@ -8,6 +8,7 @@ Dashboard tablet (jam, cuaca, to-do, kalendar) yang bersambung dengan **Laptop L
 | `web/dashboard.html` | Dashboard — satu sumber untuk APK dan versi web |
 | `agent/mieagent.py` | Agent laptop: hantar CPU/RAM/GPU, terima arahan media & Kunci PC (port 5005) |
 | `agent/pasang-linux.sh` | Pemasang agent untuk Laptop D |
+| `Untuk PC Ubuntu/` | Agent PC Ubuntu: tambah kipas, network, storan & butang Play → YouTube Music (`bash pasang-ubuntu.sh`) |
 
 Versi semasa ada dalam fail `VERSION`. Setiap push ke `main`, GitHub Actions bina `MieDash.apk`, `MieDashAgent.exe` dan `MieDashAgent-LaptopD.zip` ke **Releases**.
 
