@@ -6,7 +6,7 @@ Linux   (Laptop D): python3 mieagent.py   (perlukan python3-psutil, playerctl)
 
 Port: 5005. Buka http://localhost:5005/setup di laptop untuk lihat alamat tablet.
 """
-import html, json, os, platform, urllib.request, re, shutil, socket, subprocess, sys, threading, time, webbrowser
+import hashlib, html, json, os, platform, urllib.request, re, shutil, socket, subprocess, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.8-ubuntu"
+VERSION = "1.9-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -300,7 +300,7 @@ def stats():
     f, temp = fans(), cpu_temp()
     kipas = f"Kipas {max(f)} RPM" if f else "Kipas: tiada sensor"
     return {
-        "apps": running_apps(), "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
+        "apps": running_apps(), "now": now_playing(), "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
         "name": NAME, "os": platform.system(), "host": socket.gethostname(), "v": VERSION,
         "cpu": {"pct": round(psutil.cpu_percent(None)), "label": kipas},
         "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {-int(-m.total // 2**30)} GB"},
@@ -475,6 +475,48 @@ def play_button():
         return ytm_open()
 
 
+# ---------- Lagu yang sedang main ----------
+_art = {"key": "", "path": ""}
+SEP = "\x1f"
+META = SEP.join("{{%s}}" % k for k in ("playerInstance", "status", "position", "mpris:length", "mpris:artUrl", "title", "artist"))
+
+
+def now_playing():
+    """Lagu semasa: utamakan yang sedang main, kemudian YouTube Music yang dijeda."""
+    code, out = run(["playerctl", "-a", "metadata", "--format", META], timeout=1)
+    rows = [x for x in (l.split(SEP) for l in out.splitlines()) if len(x) == 7 and x[5]] if code == 0 else []
+    if not rows:
+        return None
+    row = next((x for x in rows if x[1] == "Playing"), None)
+    if not row:
+        mine = ytm_player()
+        row = next((x for x in rows if x[0] == mine), None) or next((x for x in rows if x[1] == "Paused"), None)
+    if not row:
+        return None
+    sec = lambda v: int(v) / 1e6 if v.isdigit() else 0
+    u = urlparse(row[4])
+    path = urllib.request.url2pathname(u.path) if u.scheme == "file" else ""
+    key = hashlib.sha1((row[4] + row[5]).encode()).hexdigest()[:12] if path and os.path.isfile(path) else ""
+    _art.update(key=key, path=path)
+    return {"title": row[5], "artist": row[6], "play": row[1] == "Playing",
+            "pos": round(sec(row[2]), 1), "len": round(sec(row[3]), 1), "art": key}
+
+
+def art_image(key):
+    """Gambar album lagu semasa sahaja, dan hanya jika ia memang fail gambar."""
+    if not key or key != _art["key"]:
+        return None
+    try:
+        with open(_art["path"], "rb") as f:
+            data = f.read(5_000_000)
+    except OSError:
+        return None
+    for magic, kind in ((b"\x89PNG", "png"), (b"\xff\xd8", "jpeg"), (b"RIFF", "webp")):
+        if data.startswith(magic):
+            return data, "image/" + kind
+    return None
+
+
 def linux_cmd(a):
     if a == "play":
         return play_button()
@@ -563,6 +605,12 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/cmd":
             a = parse_qs(u.query).get("a", [""])[0]
             return self.send_json({"ok": do_cmd(a), "a": a})
+        if u.path == "/art":
+            a = art_image(parse_qs(u.query).get("k", [""])[0])
+            if a:
+                self.head(200, a[1])
+                return self.wfile.write(a[0])
+            return self.send_json({"error": "tiada"}, 404)
         if u.path == "/icon":
             i = parse_qs(u.query).get("id", [""])[0]
             if i == "ytmusic":
