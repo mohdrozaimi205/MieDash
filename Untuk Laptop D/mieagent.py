@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.2"
+VERSION = "1.3"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "Laptop D")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -253,6 +253,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/cmd":
             a = parse_qs(u.query).get("a", [""])[0]
             return self.send_json({"ok": do_cmd(a), "a": a})
+        if u.path == "/ping":
+            return self.send_json({"app": "miedash", "name": NAME, "v": VERSION})
         if u.path == "/setup":
             self.head(200, "text/html")
             return self.wfile.write(SETUP.replace("%NAME%", NAME).replace("%IP%", f"{lan_ip()}")

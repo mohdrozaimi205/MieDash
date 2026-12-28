@@ -10,7 +10,8 @@ android {
     defaultConfig {
         applicationId = "com.abangmie.miedash"
         minSdk = 24
-        targetSdk = 35
+        // 30: app peribadi (bukan Play Store); servis latar & buka sendiri perlukan peraturan ini
+        targetSdk = 30
         // Tukar nombor dalam fail VERSION (dan VER dalam web/dashboard.html) bila update
         val ver = rootProject.file("VERSION").readText().trim()
         versionName = ver
@@ -24,6 +25,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    lint { checkReleaseBuilds = false }
     buildFeatures { buildConfig = true }
 }
 

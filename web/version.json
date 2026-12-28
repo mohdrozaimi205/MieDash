@@ -1,6 +1,6 @@
 {
-  "versionCode": 105,
-  "versionName": "1.5",
+  "versionCode": 201,
+  "versionName": "2.1",
   "apk": "https://mohdrozaimi205.github.io/MieDash/MieDash.apk",
-  "notes": "Update APK automatik dalam app, panduan cari IP"
+  "notes": "Buka sendiri bila PC dihidupkan. Dari 1.5: padam app lama dahulu, kemudian pasang semula."
 }

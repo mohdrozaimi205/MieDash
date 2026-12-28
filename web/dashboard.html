@@ -253,6 +253,9 @@ a.st-link{color:inherit;text-decoration:underline}
 .upd{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:16px;padding:12px 14px}
 .upd span{flex:1;font-size:14px;font-weight:600}
 .upd a,.upd button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--navy);color:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.auto{display:grid;gap:10px}.auto[hidden]{display:none}
+.need{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;font-weight:600}.need:empty{display:none}
+.need span{flex:1;min-width:200px}.need button{min-height:42px;padding:0 18px;border:0;border-radius:999px;background:var(--acc);color:var(--navy);font-weight:700;cursor:pointer}
 .upd a{background:var(--acc);color:var(--navy)}
 .row{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end}
 .row button{min-height:46px;padding:0 22px;border:0;border-radius:999px;font-weight:700;cursor:pointer}
@@ -267,6 +270,7 @@ a.st-link{color:inherit;text-decoration:underline}
  <div class="fld"><span data-i="mode">Mod paparan</span><div class="chips" id="modeCh"><button type="button" data-v="auto" data-i="auto">Auto</button><button type="button" data-v="day" data-i="day">Siang</button><button type="button" data-v="night" data-i="night">Malam</button></div></div>
  <div class="fld"><span data-i="lang">Bahasa</span><div class="chips" id="langCh"><button type="button" data-v="ms">Bahasa Melayu</button><button type="button" data-v="en">English</button></div></div>
  <div class="full ipSlot"></div>
+ <div class="full auto" id="autoB" hidden><label><span data-i="autoT">Buka MieDash sendiri bila PC dihidupkan</span><select id="autoS"></select></label><div class="need" id="autoN"></div></div>
  <p class="full" data-i="autoHelp">Auto: mod malam bermula 7 malam hingga 7 pagi.</p>
  <div class="upd"><span id="updTxt"></span><button type="button" id="chk" data-i="check">Semak kemas kini</button><a id="dl" href="https://github.com/mohdrozaimi205/MieDash/releases/latest" target="_blank" rel="noopener" data-i="open">Buka Releases</a></div>
  <div class="row"><button type="button" class="cancel" id="cx" data-i="cancel">Batal</button><button class="save" data-i="save">Simpan</button></div>
@@ -274,7 +278,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='2.0.1';
+const VER='2.1';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -287,7 +291,7 @@ const st=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* ---------- Bahasa ---------- */
 const T={
 ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'],dow:['I','S','R','K','J','S','A'],
- lock:'Kunci PC',ipGuide:'Cara cari alamat IP laptop',later:'Nanti',updNow:'Kemas kini',updT:v=>'Versi baru '+v+' tersedia',updP:'Tekan Kemas kini. App akan muat turun dan buka skrin pasang. Tekan Pasang / Install.',dl:'Memuat turun kemas kini…',
+ autoT:'Buka MieDash sendiri bila PC dihidupkan',autoOff:'Mati',autoOpen:'Izin 1 daripada 2: benarkan MieDash dipaparkan di atas app lain.',autoStay:'Izin 2 daripada 2: benarkan MieDash berjaga di latar belakang.',autoGive:'Beri izin',autoOk:'Sedia. MieDash menunggu PC dihidupkan.',reinst:v=>'Versi '+v+' perlu dipasang semula: padam MieDash ini, kemudian pasang APK baru.',lock:'Kunci PC',ipGuide:'Cara cari alamat IP laptop',later:'Nanti',updNow:'Kemas kini',updT:v=>'Versi baru '+v+' tersedia',updP:'Tekan Kemas kini. App akan muat turun dan buka skrin pasang. Tekan Pasang / Install.',dl:'Memuat turun kemas kini…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Tekan <b>Win + R</b></li><li>Taip <code>cmd</code> → Enter</li><li>Taip <code>ipconfig</code> → Enter</li><li>Tengok <b>IPv4 Address</b> (cth 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Tekan <b>Ctrl + Alt + T</b></li><li>Taip <code>hostname -I</code> → Enter</li><li>Nombor <b>pertama</b> ialah IP (cth 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Tekan <b>Cmd + Space</b> → taip <code>Terminal</code> → Enter</li><li>Taip <code>ipconfig getifaddr en0</code> → Enter</li><li>Nombor yang keluar ialah IP (cth 192.168.1.30)</li></ol><p>Abaikan 127.0.0.1. Laptop & tablet mesti guna WiFi yang sama.</p>`,addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
  check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',noSong:'Tiada apa dimainkan. Tekan Play untuk YouTube Music.',back10:'Undur 10 saat',fwd10:'Maju 10 saat',locked:n=>'App '+n+' lama menyekat kawalan. Tutup, kemudian buka semula '+n+'.',noSkip:n=>n+' tidak sokong butang ini',paused:'Dijeda',apps:'Apps berjalan',noApps:'Tiada apps dibuka.',appsOff:'Tiada sambungan ke PC.',appsOld:n=>'Agent di '+n+' perlu dikemas kini untuk papar apps.',
@@ -297,7 +301,7 @@ ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Jan
  loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
  wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
 en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],dow:['M','T','W','T','F','S','S'],
- lock:'Lock PC',ipGuide:'How to find the laptop IP address',later:'Later',updNow:'Update',updT:v=>'Version '+v+' is available',updP:'Tap Update. The app downloads it and opens the install screen. Tap Install.',dl:'Downloading update…',
+ autoT:'Open MieDash when the PC turns on',autoOff:'Off',autoOpen:'Permission 1 of 2: allow MieDash to display over other apps.',autoStay:'Permission 2 of 2: allow MieDash to keep watching in the background.',autoGive:'Allow',autoOk:'Ready. MieDash is waiting for the PC.',reinst:v=>'Version '+v+' needs a reinstall: remove this MieDash, then install the new APK.',lock:'Lock PC',ipGuide:'How to find the laptop IP address',later:'Later',updNow:'Update',updT:v=>'Version '+v+' is available',updP:'Tap Update. The app downloads it and opens the install screen. Tap Install.',dl:'Downloading update…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Press <b>Win + R</b></li><li>Type <code>cmd</code> → Enter</li><li>Type <code>ipconfig</code> → Enter</li><li>Look for <b>IPv4 Address</b> (e.g. 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Press <b>Ctrl + Alt + T</b></li><li>Type <code>hostname -I</code> → Enter</li><li>The <b>first</b> number is the IP (e.g. 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Press <b>Cmd + Space</b> → type <code>Terminal</code> → Enter</li><li>Type <code>ipconfig getifaddr en0</code> → Enter</li><li>The number shown is the IP (e.g. 192.168.1.30)</li></ol><p>Ignore 127.0.0.1. The laptop and tablet must be on the same WiFi.</p>`,addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
  check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',noSong:'Nothing playing. Press Play for YouTube Music.',back10:'Back 10 seconds',fwd10:'Forward 10 seconds',locked:n=>'The old '+n+' app blocks remote control. Close it, then open '+n+' again.',noSkip:n=>n+' does not support this button',paused:'Paused',apps:'Running apps',noApps:'No apps open.',appsOff:'Not connected to a PC.',appsOld:n=>'Update the agent on '+n+' to show apps.',
@@ -386,10 +390,11 @@ $('menu').addEventListener('click',e=>{const sb=e.target.closest('[data-s]'),eb=
  if(eb)return openPc(eb.dataset.e);if(sb)return pick(sb.dataset.s);if(e.target.closest('#addPc'))openPc(null)});
 $('pcX').addEventListener('click',()=>$('pcM').classList.remove('on'));
 $('pcF').addEventListener('submit',e=>{e.preventDefault();const name=$('pcN').value.trim(),ip=$('pcI').value.trim();if(!name||!ip)return;
- if(editing){const p=pc(editing);p.name=name;p.ip=ip;delete S[editing]}else{const id='p'+Date.now().toString(36);cfg.pcs.push({id,name,ip});cur=id;st('dash-cur',cur);toast(L().added(name))}
+ if(editing){const p=pc(editing);if(AUTO){const a=autoState();if(a.on&&a.ip===p.ip)APP.autoSet(true,ip,name)}p.name=name;p.ip=ip;delete S[editing]}else{const id='p'+Date.now().toString(36);cfg.pcs.push({id,name,ip});cur=id;st('dash-cur',cur);toast(L().added(name))}
  st('dash-cfg',cfg);$('pcM').classList.remove('on');seg();poll()});
 $('pcDel').addEventListener('click',()=>{const p=pc(editing);if(!p)return;
  if($('pcDel').dataset.sure!=='1'){$('pcDel').dataset.sure='1';$('pcDel').textContent=L().delAsk(p.name);setTimeout(()=>{$('pcDel').dataset.sure='';$('pcDel').textContent=L().del},3000);return}
+ if(AUTO){const a=autoState();if(a.on&&a.ip===pc(editing)?.ip)APP.autoSet(false,'','')}
  cfg.pcs=cfg.pcs.filter(x=>x.id!==editing);if(cur===editing){cur=cfg.pcs[0]?.id||null;st('dash-cur',cur)}st('dash-cfg',cfg);$('pcDel').dataset.sure='';$('pcM').classList.remove('on');seg();poll()});
 let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false}}
 
@@ -494,11 +499,20 @@ $('zq').addEventListener('input',()=>{drawZones($('zq').value);if($('city').opti
 
 /* ---------- Tetapan ---------- */
 let draft={};
+/* Buka sendiri bila PC hidup (hanya dalam APK 2.1 ke atas) */
+const AUTO=!!(APP&&APP.autoGet);
+const autoState=()=>{try{return JSON.parse(APP.autoGet())}catch(e){return{}}};
+function autoNeed(){const t=L(),a=autoState();$('autoN').innerHTML=!a.on?'':a.open&&a.stay?`<span>${esc(t.autoOk)}</span>`:`<span>${esc(a.open?t.autoStay:t.autoOpen)}</span><button type="button" id="autoP">${esc(t.autoGive)}</button>`}
+function autoUI(){if(!AUTO)return;const a=autoState();$('autoB').hidden=false;
+ $('autoS').innerHTML=`<option value="">${esc(L().autoOff)}</option>`+cfg.pcs.map(p=>`<option value="${esc(p.id)}"${a.on&&p.ip===a.ip?' selected':''}>${esc(p.name)}</option>`).join('');autoNeed()}
+if(AUTO){$('autoS').addEventListener('change',e=>{const p=pc(e.target.value);APP.autoSet(!!p,p?p.ip:'',p?p.name:'');autoNeed()});
+ $('autoN').addEventListener('click',e=>{if(e.target.id==='autoP')APP.autoPermit()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoNeed()});addEventListener('focus',autoNeed)}
 function chips(id,val){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
 $('modeCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.mode=v;chips('modeCh',v)}});
 $('langCh').addEventListener('click',e=>{const v=e.target.dataset.v;if(v){draft.lang=v;chips('langCh',v)}});
 $('gear').addEventListener('click',()=>{draft={mode:cfg.mode,lang:cfg.lang};$('zq').value='';drawZones('');
- chips('modeCh',cfg.mode);chips('langCh',cfg.lang);$('updTxt').textContent=L().version+' '+VER;$('modal').classList.add('on')});
+ chips('modeCh',cfg.mode);chips('langCh',cfg.lang);$('updTxt').textContent=L().version+' '+VER;autoUI();$('modal').classList.add('on')});
 $('cx').addEventListener('click',()=>$('modal').classList.remove('on'));
 $('sf').addEventListener('submit',e=>{e.preventDefault();const z=$('city').value||cfg.city;
  cfg.city=ZMAP[z]?z:cfg.city;cfg.mode=draft.mode;cfg.lang=draft.lang;st('dash-cfg',cfg);
@@ -513,6 +527,7 @@ let updInfo=null;
 async function checkUpdate(manual){const t=L();if(manual)$('updTxt').textContent=t.checking;
  try{const r=await fetch(PAGES+'version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
   if(APP){const have=+APP.versionCode()||0;
+   if(j.versionCode>have&&have<=105){if(manual)$('updTxt').textContent=t.reinst(j.versionName);return} /* kunci tandatangan APK bertukar selepas 1.5 */
    if(j.versionCode>have){updInfo=j;$('updT').textContent=t.updT(j.versionName);$('updP').textContent=t.updP;$('modal').classList.remove('on');$('updM').classList.add('on');if(manual)$('updTxt').textContent=t.newer(j.versionName);return}
    if(manual)$('updTxt').textContent=t.version+' '+(APP.versionName()||VER)+' — '+t.latest;return}
   const v=vnum(j.versionName);if(manual)$('updTxt').textContent=v&&newer(v,vnum(VER))?t.newer(j.versionName):t.version+' '+VER+' — '+t.latest}

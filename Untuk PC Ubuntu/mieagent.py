@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "2.1-ubuntu"
+VERSION = "2.2-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -748,6 +748,8 @@ class H(BaseHTTPRequestHandler):
                 self.head(200, "image/svg+xml" if p.endswith(".svg") else "image/png")
                 return self.wfile.write(data)
             return self.send_json({"error": "tiada"}, 404)
+        if u.path == "/ping":
+            return self.send_json({"app": "miedash", "name": NAME, "v": VERSION})
         if u.path == "/setup":
             return self.setup_page()
         files = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),

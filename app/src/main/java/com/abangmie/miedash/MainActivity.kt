@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.Settings
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
@@ -24,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -33,6 +36,9 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         // Dashboard terbaru dari GitHub Pages — setiap update terus masuk app
+        /** Sedang di skrin sekarang? */
+        @Volatile var visible = false
+
         const val ONLINE = "https://mohdrozaimi205.github.io/MieDash/"
         const val OFFLINE = "file:///android_asset/dashboard.html"
     }
@@ -41,8 +47,42 @@ class MainActivity : AppCompatActivity() {
     inner class Bridge {
         @JavascriptInterface fun versionCode(): Int = BuildConfig.VERSION_CODE
         @JavascriptInterface fun versionName(): String = BuildConfig.VERSION_NAME
+        /** Tetapan "Buka sendiri bila PC hidup" + izin yang masih kurang */
+        @JavascriptInterface fun autoGet(): String = JSONObject()
+            .put("on", Auto.on(this@MainActivity)).put("ip", Auto.ip(this@MainActivity))
+            .put("open", Auto.canOpen(this@MainActivity)).put("stay", Auto.canStay(this@MainActivity)).toString()
+        @JavascriptInterface fun autoSet(on: Boolean, ip: String, name: String) {
+            Auto.save(this@MainActivity, on, ip, name)
+            runOnUiThread { Auto.apply(this@MainActivity) }
+        }
+        @JavascriptInterface fun autoPermit() { runOnUiThread { permit() } }
         @JavascriptInterface fun update(url: String) { runOnUiThread { download(url) } }
     }
+
+    /** Buka skrin izin seterusnya yang belum diberi */
+    @SuppressLint("BatteryLife")
+    private fun permit() {
+        val pkg = Uri.parse("package:$packageName")
+        val steps = when {
+            !Auto.canOpen(this) -> listOf(Settings.ACTION_MANAGE_OVERLAY_PERMISSION to pkg, Settings.ACTION_MANAGE_OVERLAY_PERMISSION to null)
+            !Auto.canStay(this) -> listOf(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS to pkg, Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS to null)
+            else -> return
+        }
+        steps.any { (a, d) -> runCatching { startActivity(Intent(a, d)) }.isSuccess }
+    }
+
+    /** Dibuka oleh WatchService: hidupkan skrin dan papar walaupun tablet berkunci */
+    private fun wakeIfAuto(i: Intent?) {
+        val auto = i?.getBooleanExtra("auto", false) == true
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(auto); setTurnScreenOn(auto) }
+        else {
+            @Suppress("DEPRECATION")
+            val f = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            if (auto) window.addFlags(f) else window.clearFlags(f)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); wakeIfAuto(intent) }
 
     private val done = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -77,6 +117,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        wakeIfAuto(intent)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         ContextCompat.registerReceiver(this, done, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_EXPORTED)
 
@@ -103,6 +144,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(web)
         hideBars()
         web.loadUrl(ONLINE)
+        Auto.apply(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -126,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         if (hasFocus) hideBars()
     }
 
-    override fun onResume() { super.onResume(); web.onResume() }
-    override fun onPause() { web.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); web.onResume(); visible = true }
+    override fun onPause() { visible = false; web.onPause(); super.onPause() }
     override fun onDestroy() { runCatching { unregisterReceiver(done) }; super.onDestroy() }
 }
