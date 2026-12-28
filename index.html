@@ -95,6 +95,13 @@ button,input,select{font:inherit}
 .gear svg{width:22px;height:22px;fill:currentColor}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .stats.off .st{opacity:.5}
+.stats.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.four .st{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:min(11px,1.4vh) 15px;gap:1px 6px}
+.four .st div{display:contents}
+.four .st div>*{position:relative}
+.four .st span:not(.f){grid-area:1/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.four .st strong{grid-area:1/2;font-size:20px;line-height:1.2}
+.four .st small{grid-area:2/1/3/3}
 .st{position:relative;overflow:hidden;background:var(--pill);border-radius:22px;padding:min(12px,1.5vh) 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .st .f{position:absolute;inset:0 auto 0 0;background:var(--fill);opacity:.55;transition:width .8s}
 .st div,.st strong{position:relative}
@@ -157,7 +164,9 @@ button,input,select{font:inherit}
 .toast.on{opacity:1;transform:translateX(-50%)}
 /* Skrin kecil / potret: susun menegak dan boleh skrol */
 @media(max-width:820px),(orientation:portrait){.top{flex-wrap:wrap}.wrap{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr)}.wx{text-align:left}.clock{font-size:min(22vw,150px)}.temp{font-size:min(12vw,72px)}.hours{grid-template-columns:repeat(6,minmax(0,1fr))}.hours>div:nth-child(n+7){display:none}.side{min-height:520px}}
-@media(max-width:560px){.stats{grid-template-columns:minmax(0,1fr)}.media{flex-wrap:wrap}}
+@media(max-width:1100px){.four .st{padding:min(11px,1.4vh) 12px;gap:1px 4px}.four .st span:not(.f){font-size:13px}.four .st strong{font-size:16px}.four .st small{font-size:12px}}
+@media(max-width:820px){.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.stats,.stats.four{grid-template-columns:minmax(0,1fr)}.media{flex-wrap:wrap}}
 </style>
 <aside class="side">
  <h2 id="cnt">0 to do</h2>
@@ -244,7 +253,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.5';
+const VER='1.6';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -262,7 +271,7 @@ ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Jan
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
  check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
- cpu:'Pemproses',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan senarai laptop → + Tambah laptop',needIpT:n=>'Tambah laptop dulu dari senarai laptop',
+ cpu:'Pemproses',disk:'Storan',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan senarai laptop → + Tambah laptop',needIpT:n=>'Tambah laptop dulu dari senarai laptop',
  act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci',shutdown:'Sedang shutdown'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
  loading:'Memuatkan cuaca…',feels:'terasa',high:'Tinggi',low:'rendah',now:'Kini',from:p=>'Ramalan '+p+' dari Open-Meteo',sample:'Cuaca contoh — tiada sambungan internet',
  wx:['Cerah','Cerah berawan','Mendung','Berkabus','Hujan renyai','Hujan','Hujan lebat','Ribut petir'],modeNow:{day:'Mod siang',night:'Mod malam',auto:'Mod auto'}},
@@ -272,7 +281,7 @@ en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
  check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
- cpu:'Processor',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Open the laptop list → + Add laptop',needIpT:n=>'Add a laptop from the laptop list first',
+ cpu:'Processor',disk:'Storage',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Open the laptop list → + Add laptop',needIpT:n=>'Add a laptop from the laptop list first',
  act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked',shutdown:'Shutting down'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
  loading:'Loading weather…',feels:'feels like',high:'High',low:'low',now:'Now',from:p=>p+' forecast from Open-Meteo',sample:'Sample weather — no internet connection',
  wx:['Clear','Partly cloudy','Overcast','Fog','Drizzle','Rain','Heavy rain','Thunderstorm'],modeNow:{day:'Day mode',night:'Night mode',auto:'Auto mode'}}};
@@ -327,9 +336,9 @@ const base=id=>{let ip=(pc(id)?.ip||'').trim();if(!ip)return '';if(!/^https?:/.t
 async function get(id,path,ms=2500){const u=base(id);if(!u)throw 'noip';if(HTTPS_WEB)throw 'https';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(u+path,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
 function pill(n,s,v,txt){const w=v==null?0:v;return `<div class="st"><span class="f" style="width:${w}%"></span><div><span>${n}</span><small>${esc(s)}</small></div><strong>${esc(txt??(v==null?'—':v+'%'))}</strong></div>`}
-function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);
+function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);$('stats').classList.toggle('four',!!(d&&d.disk));
  if(!d){$('stats').innerHTML=pill(t.cpu,'—',null)+pill(t.mem,'—',null)+pill(t.gpu,'—',null);return}
- const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
+ const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+(d.disk?pill(t.disk,d.disk.label,d.disk.pct):'')+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
 function setStatus(kind,d){const t=L(),n=nm(cur);lastState=kind;
  if(kind==='https'){$('status').innerHTML=`<a class="st-link" href="${esc(base(cur))}">${esc(t.httpsOpen(n))}</a>`;return}
  $('status').textContent=kind==='ok'?t.connected(n)+(d&&d.bat?' · '+t.battery+' '+d.bat.pct+'%'+(d.bat.plug?' ⚡':''):''):kind==='bad'?t.notFound(n):t.needIp(n)}
