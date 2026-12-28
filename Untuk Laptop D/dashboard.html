@@ -250,7 +250,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.7';
+const VER='1.8';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -316,12 +316,16 @@ function cal(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),t=L();$('mon'
  $('cal').innerHTML=h}
 
 /* ---------- Apps berjalan ---------- */
-let appsKey='';
+let appsKey='';const ICONS={};
+/* WebView menyekat <img http://> dalam laman https, jadi ikon diambil dengan fetch (sama seperti stats) */
+async function loadIcon(el,b,id){const k=b+'|'+id;
+ try{if(!ICONS[k]){const r=await fetch(b+'/icon?id='+encodeURIComponent(id));if(!r.ok)throw 0;ICONS[k]=URL.createObjectURL(await r.blob())}
+  const im=new Image();im.alt='';im.onload=()=>{el.classList.remove('no');el.replaceChildren(im)};im.src=ICONS[k]}catch(e){}}
 function drawApps(d){const t=L(),a=d&&d.apps,b=cur?base(cur):'',key=JSON.stringify([cfg.lang,cur,!!d,a]);
  if(key===appsKey)return;appsKey=key;
  $('cnt').innerHTML=esc(t.apps)+(a?`<b>${a.length}</b>`:'');
- $('apps').innerHTML=a&&a.length?a.map(x=>{const l=esc((x.name||'?').slice(0,1).toUpperCase());return `<li><span class="ic${x.icon?'':' no'}" data-l="${l}">${x.icon?`<img alt="" src="${esc(b+'/icon?id='+encodeURIComponent(x.id))}">`:l}</span><span>${esc(x.name)}</span></li>`}).join(''):`<li class="empty">${esc(!d?t.appsOff:!a?t.appsOld(nm(cur)):t.noApps)}</li>`}
-$('apps').addEventListener('error',e=>{const p=e.target.parentNode;if(e.target.tagName==='IMG'&&p){p.classList.add('no');p.textContent=p.dataset.l}},true);
+ $('apps').innerHTML=a&&a.length?a.map(x=>`<li><span class="ic no" data-id="${x.icon?esc(x.id):''}">${esc((x.name||'?').slice(0,1).toUpperCase())}</span><span>${esc(x.name)}</span></li>`).join(''):`<li class="empty">${esc(!d?t.appsOff:!a?t.appsOld(nm(cur)):t.noApps)}</li>`;
+ if(a)$('apps').querySelectorAll('[data-id]').forEach(el=>{if(el.dataset.id)loadIcon(el,b,el.dataset.id)})}
 
 /* ---------- Sambungan laptop (senarai boleh tambah) ---------- */
 let cur=ld('dash-cur',null),lastStats=null,lastState='';const S={};

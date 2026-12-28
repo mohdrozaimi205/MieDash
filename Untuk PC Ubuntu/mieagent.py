@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.7-ubuntu"
+VERSION = "1.8-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -145,6 +145,23 @@ SHARES = [HOME + "/.local/share", HOME + "/.local/share/flatpak/exports/share", 
 SIZES = ["128x128", "256x256", "96x96", "scalable", "64x64", "48x48@2x", "512x512", "48x48", "1024x1024", "32x32"]
 MUSIC_SVG = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#e5484d"/>'
              b'<path d="M20 12l16-3v22a5 5 0 1 1-3-4.600V16l-10 2v16a5 5 0 1 1-3-4.600z" fill="#fff"/></svg>')
+_ytm_icon = {"at": -1e9, "data": None}
+
+
+def ytm_icon():
+    """Ikon rasmi terus dari laman YouTube Music (cuba semula setiap 10 minit jika gagal)."""
+    if not _ytm_icon["data"] and time.monotonic() - _ytm_icon["at"] > 600:
+        _ytm_icon["at"] = time.monotonic()
+        try:
+            with urllib.request.urlopen(YTM_HOME + "img/favicon_144.png", timeout=4) as q:
+                data = q.read(500000)
+            if data.startswith(b"\x89PNG"):
+                _ytm_icon["data"] = data
+        except Exception:
+            pass
+    return _ytm_icon["data"]
+
+
 _desk = {"at": 0.0, "map": {}}
 _apps = {"at": 0.0, "list": []}
 
@@ -549,8 +566,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/icon":
             i = parse_qs(u.query).get("id", [""])[0]
             if i == "ytmusic":
-                self.head(200, "image/svg+xml")
-                return self.wfile.write(MUSIC_SVG)
+                data = ytm_icon()
+                self.head(200, "image/png" if data else "image/svg+xml")
+                return self.wfile.write(data or MUSIC_SVG)
             p = icon_file((desktops().get(i) or ("", ""))[1])
             if p:
                 with open(p, "rb") as f:
