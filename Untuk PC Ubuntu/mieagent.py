@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.9-ubuntu"
+VERSION = "2.0-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -461,45 +461,142 @@ def ytm_open():
 
 
 def play_button():
-    """Ada lagu sedang main -> jeda. Jika tidak -> sambung / buka YouTube Music."""
+    """Kawal player aktif. Tiada player langsung -> buka YouTube Music."""
     with _ytm_lock:
-        for n in players():
-            if status(n) == "Playing":
-                return run(["playerctl", "-p", n, "pause"])[0] == 0
-        n = ytm_player()
-        if n:
-            return run(["playerctl", "-p", n, "play"])[0] == 0
+        p = active_player()
+        if p:
+            return run(["playerctl", "-p", p["inst"], "pause" if p["play"] else "play"])[0] == 0
+        if locked_video():
+            return False
         pr = ytm_proc()
         if pr and (not saved_link() or time.monotonic() - _ytm["at"] < 25):
             return True   # masih memuat, atau pengguna sedang pilih lagu / log masuk
         return ytm_open()
 
 
+def skip_button(a):
+    """Lagu sebelum/seterusnya jika player boleh; jika tidak, undur/maju 10 saat."""
+    p = active_player()
+    how = p and player_caps(p)[0 if a == "prev" else 1]
+    if how == "track":
+        return run(["playerctl", "-p", p["inst"], "previous" if a == "prev" else "next"])[0] == 0
+    if how == "seek":
+        return run(["playerctl", "-p", p["inst"], "position", "10-" if a == "prev" else "10+"])[0] == 0
+    return False
+
+
+# ---------- Player aktif: YouTube, YouTube Music, Netflix, Stremio, VLC, dll. ----------
+FIELDS = ("playerInstance", "status", "position", "mpris:length", "mpris:artUrl", "title", "artist", "xesam:url")
+SEP = "\x1f"
+META = SEP.join("{{%s}}" % k for k in FIELDS) + SEP + "."   # titik penutup: medan kosong di hujung tidak hilang
+SITES = {"music.youtube.com": "YouTube Music", "youtube.com": "YouTube", "netflix.com": "Netflix", "stremio.com": "Stremio"}
+_seen = {}          # player -> (sedang main?, masa terakhir ia mula main / muncul)
+_seen_lock = threading.Lock()
+
+
+def scan_players():
+    """Baca semua player dan catat bila setiap satu mula main."""
+    _, out = run(["playerctl", "-a", "metadata", "--format", META], timeout=1)
+    rows = []
+    for line in out.splitlines():
+        c = line.split(SEP)
+        if len(c) == len(FIELDS) + 1 and c[1] in ("Playing", "Paused"):
+            rows.append({"inst": c[0], "play": c[1] == "Playing", "pos": c[2], "len": c[3], "artUrl": c[4],
+                         "title": c[5], "artist": c[6], "url": c[7]})
+    now = time.monotonic()
+    with _seen_lock:
+        for p in rows:
+            old = _seen.get(p["inst"])
+            at = now if old is None or (p["play"] and not old[0]) else old[1]
+            _seen[p["inst"]] = (p["play"], at)
+            p["at"] = at
+        for gone in set(_seen) - {p["inst"] for p in rows}:
+            del _seen[gone]
+    return rows
+
+
+def active_player():
+    """Yang sedang main didahulukan; jika lebih satu, yang paling baru dimulakan."""
+    return max(scan_players(), key=lambda p: (p["play"], p["at"]), default=None)
+
+
+def app_of_pid(pid):
+    try:
+        with open(f"/proc/{pid}/cgroup") as f:
+            ids = unit_ids(f.read())
+    except OSError:
+        return None
+    return next((i for i in ids if desktops().get(i)), None)
+
+
+def player_source(p):
+    """(id ikon, nama) app yang memiliki player ini."""
+    m = re.search(r"instance(\d+)$", p["inst"])
+    pr = ytm_proc() if m else None
+    if pr and pr.pid == int(m.group(1)):
+        return "ytmusic", "YouTube Music"
+    host = (urlparse(p["url"]).hostname or "") if p["url"].startswith("http") else ""
+    site = next((n for h, n in SITES.items() if host == h or host.endswith("." + h)), None)
+    known, base = desktops(), p["inst"].split(".")[0].lower()
+    i = app_of_pid(m.group(1)) if m else None
+    if not i:
+        i = next((k for k, v in known.items() if v and base in (k.lower(), k.lower().split(".")[-1], v[0].lower())), None)
+    if not site and re.search(r"\bnetflix\b", p["title"], re.I):
+        site = "Netflix"
+    elif not site and p["title"].endswith(" - YouTube"):
+        site = "YouTube"
+    if site:
+        i = next((k for k, v in known.items() if v and v[0].lower() == site.lower()), None) or i
+    return i or "", site or (known[i][0] if i else base.capitalize())
+
+
+def player_caps(p):
+    """Apa yang butang sebelum/seterusnya boleh buat: "track", "seek" atau None."""
+    _, out = run(["gdbus", "call", "--session", "--dest", "org.mpris.MediaPlayer2." + p["inst"],
+                  "--object-path", "/org/mpris/MediaPlayer2", "--method", "org.freedesktop.DBus.Properties.GetAll",
+                  "org.mpris.MediaPlayer2.Player"], timeout=1)
+    can = lambda k: f"'{k}': <true>" in out
+    # Netflix keluar ralat jika kedudukan video diubah dari luar, jadi jangan seek
+    seek = "seek" if can("CanSeek") and p["len"].isdigit() and int(p["len"]) > 0 and player_source(p)[1] != "Netflix" else None
+    return ("track" if can("CanGoPrevious") else seek, "track" if can("CanGoNext") else seek)
+
+
+def locked_video():
+    """App Netflix yang sedang berbunyi tetapi tidak membenarkan kawalan luar."""
+    _, out = run(["pactl", "--format=json", "list", "sink-inputs"], timeout=1)
+    try:
+        for x in json.loads(out or "[]"):
+            i = app_of_pid(x.get("properties", {}).get("application.process.id", "0"))
+            if i and "netflix" in i.lower() and not x.get("corked"):
+                return i
+    except (ValueError, AttributeError):
+        pass
+    return None
+
+
 # ---------- Lagu yang sedang main ----------
 _art = {"key": "", "path": ""}
-SEP = "\x1f"
-META = SEP.join("{{%s}}" % k for k in ("playerInstance", "status", "position", "mpris:length", "mpris:artUrl", "title", "artist"))
 
 
 def now_playing():
-    """Lagu semasa: utamakan yang sedang main, kemudian YouTube Music yang dijeda."""
-    code, out = run(["playerctl", "-a", "metadata", "--format", META], timeout=1)
-    rows = [x for x in (l.split(SEP) for l in out.splitlines()) if len(x) == 7 and x[5]] if code == 0 else []
-    if not rows:
-        return None
-    row = next((x for x in rows if x[1] == "Playing"), None)
-    if not row:
-        mine = ytm_player()
-        row = next((x for x in rows if x[0] == mine), None) or next((x for x in rows if x[1] == "Paused"), None)
-    if not row:
+    p = active_player()
+    if not p or not p["play"]:
+        i = locked_video()
+        if i:
+            return {"title": desktops()[i][0], "artist": "", "play": True, "locked": True, "pos": 0, "len": 0, "art": "",
+                    "src": desktops()[i][0], "srcId": i, "prev": None, "next": None}
+    if not p:
         return None
     sec = lambda v: int(v) / 1e6 if v.isdigit() else 0
-    u = urlparse(row[4])
-    path = urllib.request.url2pathname(u.path) if u.scheme == "file" else ""
-    key = hashlib.sha1((row[4] + row[5]).encode()).hexdigest()[:12] if path and os.path.isfile(path) else ""
+    src_id, src = player_source(p)
+    u = urlparse(p["artUrl"])
+    path = urllib.request.url2pathname(u.path) if u.scheme == "file" else p["artUrl"] if u.scheme == "https" else ""
+    ok = path.startswith("https:") or (path and os.path.isfile(path))
+    key = hashlib.sha1((p["artUrl"] + p["title"]).encode()).hexdigest()[:12] if ok else ""
     _art.update(key=key, path=path)
-    return {"title": row[5], "artist": row[6], "play": row[1] == "Playing",
-            "pos": round(sec(row[2]), 1), "len": round(sec(row[3]), 1), "art": key}
+    prev, nxt = player_caps(p)
+    return {"title": p["title"] or src, "artist": p["artist"], "play": p["play"], "pos": round(sec(p["pos"]), 1),
+            "len": round(sec(p["len"]), 1), "art": key, "src": src, "srcId": src_id, "prev": prev, "next": nxt}
 
 
 def art_image(key):
@@ -507,9 +604,13 @@ def art_image(key):
     if not key or key != _art["key"]:
         return None
     try:
-        with open(_art["path"], "rb") as f:
-            data = f.read(5_000_000)
-    except OSError:
+        if _art["path"].startswith("https:"):
+            with urllib.request.urlopen(_art["path"], timeout=4) as f:
+                data = f.read(5_000_000)
+        else:
+            with open(_art["path"], "rb") as f:
+                data = f.read(5_000_000)
+    except (OSError, ValueError):
         return None
     for magic, kind in ((b"\x89PNG", "png"), (b"\xff\xd8", "jpeg"), (b"RIFF", "webp")):
         if data.startswith(magic):
@@ -521,11 +622,7 @@ def linux_cmd(a):
     if a == "play":
         return play_button()
     if a in ("prev", "next"):
-        n = ytm_player()
-        if n and run(["playerctl", "-p", n, {"prev": "previous", "next": "next"}[a]])[0] == 0:
-            return True
-        arg = {"prev": "previous", "next": "next", "play": "play-pause"}[a]
-        return try_cmds([["playerctl", arg], ["xdotool", "key", {"prev": "XF86AudioPrev", "next": "XF86AudioNext", "play": "XF86AudioPlay"}[a]]])
+        return skip_button(a)
     if a in ("volup", "voldown"):
         s = "+5%" if a == "volup" else "-5%"
         return try_cmds([["pactl", "set-sink-volume", "@DEFAULT_SINK@", s],
