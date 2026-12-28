@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "2.0-ubuntu"
+VERSION = "2.1-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -561,6 +561,33 @@ def player_caps(p):
     return ("track" if can("CanGoPrevious") else seek, "track" if can("CanGoNext") else seek)
 
 
+NETFLIX_ID = "netflix-electron_netflix-electron"
+
+
+def setup_netflix():
+    """App Netflix (snap) menyekat kawalan luar. Pelancar pengguna dengan id yang sama membuat ikon
+    Netflix membuka netflix.com dalam tetingkap Chrome sendiri. Dibuat sekali sahaja; untuk kembali
+    kepada app asal, padam ~/.local/share/applications/netflix-electron_netflix-electron.desktop"""
+    mark, target = os.path.join(DATA, "netflix-siap"), f"{HOME}/.local/share/applications/{NETFLIX_ID}.desktop"
+    snap = read_desktop(f"/var/lib/snapd/desktop/applications/{NETFLIX_ID}.desktop")
+    chrome = shutil.which("google-chrome-stable") or shutil.which("google-chrome")
+    if not snap or not chrome or os.path.exists(mark) or os.path.exists(target):
+        return
+    os.makedirs(DATA, exist_ok=True)
+    icon = icon_file(snap.get("Icon", "")) or ""
+    if icon:   # salin supaya ikon kekal walaupun snap dikemas kini
+        copy = os.path.join(DATA, "netflix-ikon" + os.path.splitext(icon)[1])
+        shutil.copyfile(icon, copy)
+        icon = copy
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write("[Desktop Entry]\nType=Application\nName=Netflix\nComment=Netflix (boleh dikawal dari MieDash)\n"
+                f"Exec={chrome} --user-data-dir={DATA}/netflix --app=https://www.netflix.com/ --no-first-run --no-default-browser-check\n"
+                f"Icon={icon}\nTerminal=false\nCategories=AudioVideo;Video;\nStartupWMClass=chrome-www.netflix.com__-Default\n")
+    open(mark, "w").close()
+    _desk["map"] = {}
+
+
 def locked_video():
     """App Netflix yang sedang berbunyi tetapi tidak membenarkan kawalan luar."""
     _, out = run(["pactl", "--format=json", "list", "sink-inputs"], timeout=1)
@@ -775,6 +802,10 @@ def main():
         print(f"Port {PORT} sudah digunakan - agent mungkin sudah berjalan.")
         return
     threading.Thread(target=net_loop, daemon=True).start()
+    try:
+        setup_netflix()
+    except OSError:
+        pass
     threading.Thread(target=watch_self, daemon=True).start()
     print(f"MieDash Agent ({NAME}) berjalan: http://{lan_ip()}:{PORT}")
     flag = os.path.join(os.path.expanduser("~"), ".miedash_setup_shown")
