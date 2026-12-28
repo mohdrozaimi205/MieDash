@@ -125,10 +125,18 @@ button,input,select{font:inherit}
 .np.play .art{animation-play-state:running}
 .np .art svg{width:52%;fill:currentColor}
 .np .art img{width:100%;height:100%;object-fit:cover;display:block}
-.np .win{position:relative;flex:1;min-width:0;overflow:hidden;margin-right:22px;-webkit-mask:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 40px),#0000);mask:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 40px),#0000)}
+.np .win{position:relative;flex:1;min-width:0;overflow:hidden;margin-right:10px;-webkit-mask:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 40px),#0000);mask:linear-gradient(90deg,#0000,#000 26px,#000 calc(100% - 40px),#0000)}
 .np .run{display:inline-flex;white-space:nowrap;font-size:17px;font-weight:700;line-height:1.5;text-shadow:0 1px 6px #0009;will-change:transform}
 .np .run span{padding-right:64px}
 .np .run i{font-style:normal;font-weight:500;opacity:.82}
+/* Lencana app yang sedang dikawal */
+.np .npapp{position:relative;flex:none;display:none;align-items:center;gap:7px;margin-right:8px;padding:5px 13px 5px 6px;border-radius:999px;background:#0006;font-size:13px;font-weight:700;max-width:34%}
+.np .npapp.on{display:flex}
+.np .npapp .ic{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:7px}
+.np .npapp .ic img{width:24px;height:24px;object-fit:contain;display:block}
+.np .npapp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np .npapp .ic:empty{width:0;margin-left:0}
+.media button.dim{opacity:.3}
 .np:not(.play) .run{padding-left:26px}
 @keyframes npSpin{to{transform:rotate(360deg)}}
 @keyframes npRun{to{transform:translateX(var(--w))}}
@@ -153,7 +161,7 @@ button,input,select{font:inherit}
  <button class="lock" aria-label="lock"><svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg><span data-i="lock">Kunci PC</span></button>
  <button class="lock off" aria-label="shutdown"><svg viewBox="0 0 24 24"><path d="M11 2h2v10h-2zM6.3 5.3l1.4 1.4A7 7 0 1 0 16.3 6.7l1.4-1.4A9 9 0 1 1 6.3 5.3z"/></svg><span data-i="shut">Shutdown</span></button>
 </div>
-<div class="np" id="np"><canvas id="npC"></canvas><span class="art" id="npA"></span><div class="win"><div class="run" id="npR"></div></div></div>
+<div class="np" id="np"><canvas id="npC"></canvas><span class="art" id="npA"></span><div class="win"><div class="run" id="npR"></div></div><span class="npapp" id="npS"></span></div>
 </div>
 </section>
 
@@ -266,7 +274,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.9.1';
+const VER='2.0';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -282,7 +290,7 @@ ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Jan
  lock:'Kunci PC',ipGuide:'Cara cari alamat IP laptop',later:'Nanti',updNow:'Kemas kini',updT:v=>'Versi baru '+v+' tersedia',updP:'Tekan Kemas kini. App akan muat turun dan buka skrin pasang. Tekan Pasang / Install.',dl:'Memuat turun kemas kini…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Tekan <b>Win + R</b></li><li>Taip <code>cmd</code> → Enter</li><li>Taip <code>ipconfig</code> → Enter</li><li>Tengok <b>IPv4 Address</b> (cth 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Tekan <b>Ctrl + Alt + T</b></li><li>Taip <code>hostname -I</code> → Enter</li><li>Nombor <b>pertama</b> ialah IP (cth 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Tekan <b>Cmd + Space</b> → taip <code>Terminal</code> → Enter</li><li>Taip <code>ipconfig getifaddr en0</code> → Enter</li><li>Nombor yang keluar ialah IP (cth 192.168.1.30)</li></ol><p>Abaikan 127.0.0.1. Laptop & tablet mesti guna WiFi yang sama.</p>`,addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
- check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',noSong:'Tiada lagu dimainkan. Tekan Play.',paused:'Dijeda',apps:'Apps berjalan',noApps:'Tiada apps dibuka.',appsOff:'Tiada sambungan ke PC.',appsOld:n=>'Agent di '+n+' perlu dikemas kini untuk papar apps.',
+ check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',noSong:'Tiada apa dimainkan. Tekan Play untuk YouTube Music.',back10:'Undur 10 saat',fwd10:'Maju 10 saat',locked:n=>'App '+n+' tidak benarkan kawalan. Buka '+n+' dalam Chrome.',noSkip:n=>n+' tidak sokong butang ini',paused:'Dijeda',apps:'Apps berjalan',noApps:'Tiada apps dibuka.',appsOff:'Tiada sambungan ke PC.',appsOld:n=>'Agent di '+n+' perlu dikemas kini untuk papar apps.',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
  cpu:'Pemproses',disk:'Storan',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan senarai laptop → + Tambah laptop',needIpT:n=>'Tambah laptop dulu dari senarai laptop',
  act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci',shutdown:'Sedang shutdown'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
@@ -292,7 +300,7 @@ en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
  lock:'Lock PC',ipGuide:'How to find the laptop IP address',later:'Later',updNow:'Update',updT:v=>'Version '+v+' is available',updP:'Tap Update. The app downloads it and opens the install screen. Tap Install.',dl:'Downloading update…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Press <b>Win + R</b></li><li>Type <code>cmd</code> → Enter</li><li>Type <code>ipconfig</code> → Enter</li><li>Look for <b>IPv4 Address</b> (e.g. 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Press <b>Ctrl + Alt + T</b></li><li>Type <code>hostname -I</code> → Enter</li><li>The <b>first</b> number is the IP (e.g. 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Press <b>Cmd + Space</b> → type <code>Terminal</code> → Enter</li><li>Type <code>ipconfig getifaddr en0</code> → Enter</li><li>The number shown is the IP (e.g. 192.168.1.30)</li></ol><p>Ignore 127.0.0.1. The laptop and tablet must be on the same WiFi.</p>`,addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
- check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',noSong:'Nothing playing. Press Play.',paused:'Paused',apps:'Running apps',noApps:'No apps open.',appsOff:'Not connected to a PC.',appsOld:n=>'Update the agent on '+n+' to show apps.',
+ check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',noSong:'Nothing playing. Press Play for YouTube Music.',back10:'Back 10 seconds',fwd10:'Forward 10 seconds',locked:n=>'The '+n+' app blocks remote control. Open '+n+' in Chrome.',noSkip:n=>n+' does not support this button',paused:'Paused',apps:'Running apps',noApps:'No apps open.',appsOff:'Not connected to a PC.',appsOld:n=>'Update the agent on '+n+' to show apps.',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
  cpu:'Processor',disk:'Storage',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Open the laptop list → + Add laptop',needIpT:n=>'Add a laptop from the laptop list first',
  act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked',shutdown:'Shutting down'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
@@ -387,20 +395,28 @@ let busy=false;async function loop(){if(!busy){busy=true;await poll();busy=false
 
 /* ---------- Jalur lagu ---------- */
 const NOTE='<svg viewBox="0 0 24 24"><path d="M9 4l11-2v14.500a3.300 3.300 0 1 1-2-3V6.500l-7 1.300v10.700a3.300 3.300 0 1 1-2-3z"/></svg>';
-let npKey='',npArt='',np=null,npH=212;
+const TRK={prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>'};
+const TEN=(d,x)=>`<svg viewBox="0 0 24 24"><path d="${d}"/><text x="12" y="16.500" text-anchor="middle" font-size="8.500" font-weight="800">10</text></svg>`;
+const SKIP={prev:TEN('M12 4V1L7 5l5 4V6a7 7 0 1 1-7 7H3a9 9 0 1 0 9-9z'),next:TEN('M12 4V1l5 4-5 4V6a7 7 0 1 0 7 7h2a9 9 0 1 1-9-9z')};
+let npSrc='',npKey='',npArt='',np=null,npH=212;
 function drawNow(d){const el=$('np'),t=L(),sup=!!d&&d.now!==undefined,was=el.classList.contains('on');
  el.classList.toggle('on',sup);if(sup!==was)fit();
  np=sup&&d.now?{...d.now,at:Date.now()}:null;const on=!!(np&&np.play);el.classList.toggle('play',on);
  if(sup&&playing!==on){playing=on;$('pi').innerHTML=PI(on)}
- if(!sup){npKey='';return}
- const key=JSON.stringify([cfg.lang,cur,on,np&&np.title,np&&np.artist]);
+ if(!sup){npKey='';if(npSrc){npSrc='';const B=document.querySelectorAll('.media button');B[0].innerHTML=TRK.prev;B[2].innerHTML=TRK.next;B[0].classList.remove('dim');B[2].classList.remove('dim')}return}
+ const key=JSON.stringify([cfg.lang,cur,on,np&&np.title,np&&np.artist,np&&np.locked]);
  if(key!==npKey){npKey=key;const run=$('npR');run.style.animation='none';
   if(!np)run.textContent=t.noSong;
-  else{const one=`<span>${esc(np.title)}${np.artist?` <i>· ${esc(np.artist)}</i>`:''}</span>`;
+  else{const one=`<span>${esc(np.locked?t.locked(np.src):np.title)}${np.artist?` <i>· ${esc(np.artist)}</i>`:''}</span>`;
    if(!on)run.innerHTML=`<span>${esc(t.paused)}: ${one.slice(6)}`;
    else{run.innerHTML=one;const w=run.firstChild.offsetWidth,n=Math.ceil(run.parentNode.offsetWidth/w)+1;run.innerHTML=one.repeat(n);
     /* 41 piksel sesaat, sama perlahan untuk tajuk pendek atau panjang */
     run.style.setProperty('--w',-w+'px');run.style.animation=`npRun ${(w/41).toFixed(1)}s linear infinite`}}}
+ /* app aktif + rupa butang sebelum/seterusnya */
+ const sk=JSON.stringify([cur,np&&np.src,np&&np.srcId,np&&np.prev,np&&np.next]);
+ if(sk!==npSrc){npSrc=sk;const S=$('npS');S.classList.toggle('on',!!(np&&np.src));
+  S.innerHTML=np&&np.src?`<span class="ic"></span><b>${esc(np.src)}</b>`:'';if(np&&np.srcId)loadIcon(S.firstChild,base(cur),np.srcId);
+  const B=document.querySelectorAll('.media button');[[B[0],'prev'],[B[2],'next']].forEach(([b,k])=>{const m=np?np[k]:'track';b.classList.toggle('dim',!m);b.innerHTML=m==='seek'?SKIP[k]:TRK[k]})}
  const ak=np&&np.art?cur+'|'+np.art:'';if(ak!==npArt||!$('npA').firstChild){npArt=ak;$('npA').innerHTML=NOTE;setHue(212);if(ak)loadArt(ak,base(cur)+'/art?k='+np.art)}
  wake()}
 function setHue(h){npH=h;$('np').style.setProperty('--h',h)}
@@ -442,7 +458,10 @@ document.querySelectorAll('.media button').forEach((b,i)=>b.addEventListener('cl
  send(cur,a)}));
 let askFor=null;
 async function send(k,a){const t=L();
- try{const r=await get(k,'/cmd?a='+a);toast(r.ok?t.act[a]+' · '+nm(k):a==='shutdown'?t.oldAgent(nm(k)):t.unsupported(nm(k)))}
+ try{const n0=k===cur?np:null,seek=n0&&n0[a]==='seek',r=await get(k,'/cmd?a='+a);setTimeout(loop,350);
+  if(n0&&!r.ok&&(a==='play'||a==='prev'||a==='next')){toast(n0.locked?t.locked(n0.src):t.noSkip(n0.src));return}
+  if(r.ok&&seek){toast((a==='prev'?t.back10:t.fwd10)+' · '+n0.src);return}
+  toast(r.ok?t.act[a]+' · '+nm(k):a==='shutdown'?t.oldAgent(nm(k)):t.unsupported(nm(k)))}
  catch(e){toast(t.notFound(nm(k)))}}
 $('askNo').addEventListener('click',()=>{$('askM').classList.remove('on');askFor=null});
 $('askYes').addEventListener('click',()=>{$('askM').classList.remove('on');if(askFor)send(askFor,'shutdown');askFor=null});
