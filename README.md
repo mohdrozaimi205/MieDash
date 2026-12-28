@@ -1,6 +1,6 @@
 # MieDash
 
-Dashboard tablet (jam, cuaca, to-do, kalendar) yang bersambung dengan **Laptop L** (Windows) dan **Laptop D** (Cutefish) melalui WiFi rumah.
+Dashboard tablet (jam, cuaca, apps berjalan, kalendar) yang bersambung dengan **Laptop L** (Windows) dan **Laptop D** (Cutefish) melalui WiFi rumah.
 
 | Bahagian | Fungsi |
 |---|---|

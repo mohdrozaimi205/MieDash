@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "1.6-ubuntu"
+VERSION = "1.7-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -138,6 +138,111 @@ def fans():
         return []
 
 
+# ---------- Apps yang sedang berjalan ----------
+HOME = os.path.expanduser("~")
+SHARES = [HOME + "/.local/share", HOME + "/.local/share/flatpak/exports/share", "/usr/local/share", "/usr/share",
+          "/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop"]
+SIZES = ["128x128", "256x256", "96x96", "scalable", "64x64", "48x48@2x", "512x512", "48x48", "1024x1024", "32x32"]
+MUSIC_SVG = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#e5484d"/>'
+             b'<path d="M20 12l16-3v22a5 5 0 1 1-3-4.600V16l-10 2v16a5 5 0 1 1-3-4.600z" fill="#fff"/></svg>')
+_desk = {"at": 0.0, "map": {}}
+_apps = {"at": 0.0, "list": []}
+
+
+def read_desktop(path):
+    """Baca bahagian [Desktop Entry] sahaja."""
+    d, inside = {}, False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("["):
+                    if inside:
+                        break
+                    inside = line == "[Desktop Entry]"
+                elif inside and "=" in line:
+                    k, v = line.split("=", 1)
+                    d.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+    return d
+
+
+def desktops():
+    """id -> (nama, ikon) untuk semua apps yang dipasang (disimpan 60 saat)."""
+    if _desk["map"] and time.monotonic() - _desk["at"] < 60:
+        return _desk["map"]
+    found = {}
+    for share in SHARES:
+        try:
+            files = os.listdir(share + "/applications")
+        except OSError:
+            continue
+        for fn in files:
+            if fn.endswith(".desktop") and fn[:-8] not in found:
+                d = read_desktop(f"{share}/applications/{fn}")
+                hide = d.get("NoDisplay", "").lower() == "true" or d.get("Hidden", "").lower() == "true"
+                found[fn[:-8]] = None if hide or not d.get("Name") else (d["Name"], d.get("Icon", ""))
+    _desk.update(at=time.monotonic(), map=found)
+    return found
+
+
+def icon_file(name):
+    if not name:
+        return None
+    if name.startswith("/"):
+        return name if name.endswith((".png", ".svg")) and os.path.isfile(name) else None
+    for share in SHARES:
+        for theme in ("Yaru", "hicolor", "Adwaita"):
+            for size in SIZES:
+                for ext in (".png", ".svg"):
+                    p = f"{share}/icons/{theme}/{size}/apps/{name}{ext}"
+                    if os.path.isfile(p):
+                        return p
+    for p in (f"/usr/share/pixmaps/{name}", f"/usr/share/pixmaps/{name}.png", f"/usr/share/pixmaps/{name}.svg"):
+        if p.endswith((".png", ".svg")) and os.path.isfile(p):
+            return p
+    return None
+
+
+def unit_ids(cgroup):
+    """Dapatkan id app daripada nama unit systemd yang GNOME / snap / flatpak beri."""
+    ids = []
+    for u in cgroup.strip().split("/"):
+        u = re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m.group(1), 16)), u)
+        m = (re.match(r"app-(?:gnome-|flatpak-)?(.+?)-\d+\.scope$", u)
+             or re.match(r"app-(?:gnome-|flatpak-)?(.+?)@[^@]*\.service$", u)
+             or re.match(r"dbus-:[\d.]+-(.+?)@[^@]*\.service$", u))
+        if m:
+            ids.append(m.group(1))
+        m = re.match(r"snap\.([^.]+)\.([^.]+?)-[0-9a-f-]{36}\.scope$", u)
+        if m:
+            ids.append(f"{m.group(1)}_{m.group(2)}")
+    return ids
+
+
+def running_apps():
+    if time.monotonic() - _apps["at"] < 3 and _apps["at"]:
+        return _apps["list"]
+    known, uid, groups = desktops(), os.getuid(), set()
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        try:
+            if os.stat("/proc/" + pid).st_uid == uid:
+                with open(f"/proc/{pid}/cgroup") as f:
+                    groups.add(f.read())
+        except OSError:
+            continue
+    out = {}
+    for g in groups:
+        for i in unit_ids(g):
+            if known.get(i):
+                out[i] = {"id": i, "name": known[i][0], "icon": bool(icon_file(known[i][1]))}
+    if ytm_proc():
+        out["ytmusic"] = {"id": "ytmusic", "name": "YouTube Music", "icon": True}
+    _apps.update(at=time.monotonic(), list=sorted(out.values(), key=lambda a: a["name"].lower()))
+    return _apps["list"]
+
+
 def disk_of(dev):
     """/dev/nvme0n1p2 -> nvme0n1 (disk fizikal bagi satu partition)."""
     name = os.path.basename(os.path.realpath(dev))
@@ -178,7 +283,7 @@ def stats():
     f, temp = fans(), cpu_temp()
     kipas = f"Kipas {max(f)} RPM" if f else "Kipas: tiada sensor"
     return {
-        "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
+        "apps": running_apps(), "fans": f, "net": {"down": round(NET["down"]), "up": round(NET["up"])},
         "name": NAME, "os": platform.system(), "host": socket.gethostname(), "v": VERSION,
         "cpu": {"pct": round(psutil.cpu_percent(None)), "label": kipas},
         "mem": {"pct": round(m.percent), "label": f"{m.used/2**30:.1f} / {-int(-m.total // 2**30)} GB"},
@@ -441,6 +546,18 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/cmd":
             a = parse_qs(u.query).get("a", [""])[0]
             return self.send_json({"ok": do_cmd(a), "a": a})
+        if u.path == "/icon":
+            i = parse_qs(u.query).get("id", [""])[0]
+            if i == "ytmusic":
+                self.head(200, "image/svg+xml")
+                return self.wfile.write(MUSIC_SVG)
+            p = icon_file((desktops().get(i) or ("", ""))[1])
+            if p:
+                with open(p, "rb") as f:
+                    data = f.read()
+                self.head(200, "image/svg+xml" if p.endswith(".svg") else "image/png")
+                return self.wfile.write(data)
+            return self.send_json({"error": "tiada"}, 404)
         if u.path == "/setup":
             return self.setup_page()
         files = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/html"),
