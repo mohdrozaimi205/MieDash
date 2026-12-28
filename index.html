@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MieDash</title>
-<meta name="claude:search" content="Dashboard skrin tablet mendatar dengan jam besar, tarikh, cuaca semasa dan ramalan setiap jam, statistik pemproses, memori dan grafik laptop, serta bar kawalan media. Panel gelap di kanan ada senarai to-do dan kalendar bulanan. Ada mod siang dan malam, dwibahasa BM dan English, seperti smart display atau desk dashboard.">
+<meta name="claude:search" content="Dashboard skrin tablet mendatar dengan jam besar, tarikh, cuaca semasa dan ramalan setiap jam, statistik pemproses, memori dan grafik laptop, serta bar kawalan media. Panel gelap di kanan ada senarai apps yang sedang berjalan dan kalendar bulanan. Ada mod siang dan malam, dwibahasa BM dan English, seperti smart display atau desk dashboard.">
 <meta name="theme-color" content="#0f1d33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -144,16 +144,14 @@ button,input,select{font:inherit}
 <style>
 .side{background:var(--side);color:#fff;border-radius:26px;padding:min(20px,2.5vh) 20px;display:flex;flex-direction:column;gap:min(14px,1.8vh);overflow:hidden}
 .side h2{margin:0;font-size:20px;font-weight:800}
-.add{display:flex;align-items:center;background:var(--navy2);border-radius:999px;padding:4px 4px 4px 16px}
-.add input{flex:1;background:none;border:0;color:#fff;font-size:16px;min-height:42px;outline:none}
-.add input::placeholder{color:#9fb0c8}
-.add button{width:40px;height:40px;border:0;border-radius:50%;background:var(--acc);color:var(--navy);font-size:24px;font-weight:700;cursor:pointer}
-.todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1;min-height:60px}
-.todo li{display:flex;align-items:center;gap:10px;padding:7px 4px;font-weight:600;font-size:15px}
-.todo .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #cfd8e6;background:none;cursor:pointer;padding:0}
-.todo li.done span{text-decoration:line-through;opacity:.45}
-.todo li.done .ck{background:var(--acc);border-color:var(--acc)}
-.todo .x{margin-left:auto;background:none;border:0;color:#7f8ea6;cursor:pointer;font-size:18px;width:32px;height:32px}
+.apps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1;min-height:60px}
+.apps li{display:flex;align-items:center;gap:13px;padding:min(7px,.9vh) 2px;font-weight:600;font-size:16px}
+.apps li>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apps .ic{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-weight:800}
+.apps .ic.no{background:var(--navy2)}
+.apps .ic img{width:36px;height:36px;object-fit:contain;display:block}
+.apps .empty{color:#9fb0c8;font-size:15px;font-weight:500}
+.side h2 b{color:var(--acc);margin-left:6px}
 .empty{color:#7f8ea6;font-size:14px;padding:6px 4px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:min(4px,.5vh) 0;font-size:13px;font-weight:700}
 .cal .h{color:#9fb0c8;font-weight:600}
@@ -169,9 +167,8 @@ button,input,select{font:inherit}
 @media(max-width:560px){.stats,.stats.four{grid-template-columns:minmax(0,1fr)}.media{flex-wrap:wrap}}
 </style>
 <aside class="side">
- <h2 id="cnt">0 to do</h2>
- <form class="add" id="f"><input id="in" data-ip="addTodo" placeholder="Tambah to-do"><button aria-label="+">+</button></form>
- <ul class="todo" id="todo"></ul>
+ <h2 id="cnt"></h2>
+ <ul class="apps" id="apps"></ul>
  <div class="mon" id="mon"></div>
  <div class="cal" id="cal"></div>
 </aside>
@@ -253,7 +250,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.6';
+const VER='1.7';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -269,7 +266,7 @@ ms:{days:['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'],months:['Jan
  lock:'Kunci PC',ipGuide:'Cara cari alamat IP laptop',later:'Nanti',updNow:'Kemas kini',updT:v=>'Versi baru '+v+' tersedia',updP:'Tekan Kemas kini. App akan muat turun dan buka skrin pasang. Tekan Pasang / Install.',dl:'Memuat turun kemas kini…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Tekan <b>Win + R</b></li><li>Taip <code>cmd</code> → Enter</li><li>Taip <code>ipconfig</code> → Enter</li><li>Tengok <b>IPv4 Address</b> (cth 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Tekan <b>Ctrl + Alt + T</b></li><li>Taip <code>hostname -I</code> → Enter</li><li>Nombor <b>pertama</b> ialah IP (cth 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Tekan <b>Cmd + Space</b> → taip <code>Terminal</code> → Enter</li><li>Taip <code>ipconfig getifaddr en0</code> → Enter</li><li>Nombor yang keluar ialah IP (cth 192.168.1.30)</li></ol><p>Abaikan 127.0.0.1. Laptop & tablet mesti guna WiFi yang sama.</p>`,addPc:'Tambah laptop',editPc:'Edit laptop',pcName:'Nama laptop',pcNameEg:'cth Laptop Ali',pcIp:'Alamat laptop',del:'Padam',noPc:'Tiada laptop',delAsk:n=>'Padam '+n+' dari senarai?',added:n=>n+' ditambah',shut:'Shutdown',askT:n=>'Shutdown '+n+'?',askP:'Laptop akan dimatikan dalam beberapa saat. Simpan kerja dulu.',oldAgent:n=>'Kemas kini agent di '+n+' untuk guna Shutdown',httpsOpen:n=>'Tekan untuk buka kawalan '+n+' ↗',settings:'Tetapan',ipL:'Alamat Laptop L (Windows)',ipD:'Alamat Laptop D (Cutefish)',egL:'cth 192.168.1.20',egD:'cth 192.168.1.30',ipHelp:'Pasang MieDash Agent di laptop tersebut. Alamat akan keluar bila agent dibuka (http://localhost:5005/setup).',
  zoneFind:'Cari lokasi',zoneEg:'cth Kajang, Sibu, Muar',zone:'Lokasi cuaca (zon waktu solat)',mode:'Mod paparan',auto:'Auto',day:'Siang',night:'Malam',lang:'Bahasa',autoHelp:'Auto: mod malam bermula 7 malam hingga 7 pagi.',
- check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',addTodo:'Tambah to-do',todo:n=>n+' to do',empty:'Tiada to-do. Tambah satu di atas.',firstTodo:'Semak tugasan KIAR',
+ check:'Semak kemas kini',open:'Buka Releases',cancel:'Batal',save:'Simpan',apps:'Apps berjalan',noApps:'Tiada apps dibuka.',appsOff:'Tiada sambungan ke PC.',appsOld:n=>'Agent di '+n+' perlu dikemas kini untuk papar apps.',
  version:'Versi',checking:'Menyemak…',latest:'Anda guna versi terkini.',newer:v=>'Versi baru '+v+' tersedia!',noCheck:'Tak dapat semak — pastikan ada internet.',
  cpu:'Pemproses',disk:'Storan',mem:'Memori',gpu:'Grafik',connected:n=>n+' bersambung',battery:'bateri',notFound:n=>n+' tidak dijumpai — pastikan laptop hidup & WiFi sama',needIp:n=>'Tekan senarai laptop → + Tambah laptop',needIpT:n=>'Tambah laptop dulu dari senarai laptop',
  act:{prev:'Lagu sebelum',play:'Main / jeda',next:'Lagu seterusnya',voldown:'Volume −',volup:'Volume +',mute:'Senyap',lock:'PC dikunci',shutdown:'Sedang shutdown'},unsupported:n=>'Arahan tidak disokong di '+n,saved:'Tetapan disimpan',
@@ -279,7 +276,7 @@ en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'
  lock:'Lock PC',ipGuide:'How to find the laptop IP address',later:'Later',updNow:'Update',updT:v=>'Version '+v+' is available',updP:'Tap Update. The app downloads it and opens the install screen. Tap Install.',dl:'Downloading update…',
  ipHtml:`<h4>🪟 Windows</h4><ol><li>Press <b>Win + R</b></li><li>Type <code>cmd</code> → Enter</li><li>Type <code>ipconfig</code> → Enter</li><li>Look for <b>IPv4 Address</b> (e.g. 192.168.1.10)</li></ol><h4>🐧 Linux</h4><ol><li>Press <b>Ctrl + Alt + T</b></li><li>Type <code>hostname -I</code> → Enter</li><li>The <b>first</b> number is the IP (e.g. 192.168.1.20)</li></ol><h4>🍎 Mac</h4><ol><li>Press <b>Cmd + Space</b> → type <code>Terminal</code> → Enter</li><li>Type <code>ipconfig getifaddr en0</code> → Enter</li><li>The number shown is the IP (e.g. 192.168.1.30)</li></ol><p>Ignore 127.0.0.1. The laptop and tablet must be on the same WiFi.</p>`,addPc:'Add laptop',editPc:'Edit laptop',pcName:'Laptop name',pcNameEg:'e.g. Ali\'s laptop',pcIp:'Laptop address',del:'Delete',noPc:'No laptop',delAsk:n=>'Remove '+n+' from the list?',added:n=>n+' added',shut:'Shut down',askT:n=>'Shut down '+n+'?',askP:'The laptop will turn off in a few seconds. Save your work first.',oldAgent:n=>'Update the agent on '+n+' to use Shut down',httpsOpen:n=>'Tap to open '+n+' controls ↗',settings:'Settings',ipL:'Laptop L address (Windows)',ipD:'Laptop D address (Cutefish)',egL:'e.g. 192.168.1.20',egD:'e.g. 192.168.1.30',ipHelp:'Install MieDash Agent on that laptop. Its address appears when the agent opens (http://localhost:5005/setup).',
  zoneFind:'Find a place',zoneEg:'e.g. Kajang, Sibu, Muar',zone:'Weather location (prayer time zone)',mode:'Display mode',auto:'Auto',day:'Day',night:'Night',lang:'Language',autoHelp:'Auto: night mode from 7 pm to 7 am.',
- check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',addTodo:'Add a to-do',todo:n=>n+' to do',empty:'No to-dos yet. Add one above.',firstTodo:'Review KIAR assignments',
+ check:'Check for updates',open:'Open Releases',cancel:'Cancel',save:'Save',apps:'Running apps',noApps:'No apps open.',appsOff:'Not connected to a PC.',appsOld:n=>'Update the agent on '+n+' to show apps.',
  version:'Version',checking:'Checking…',latest:'You are on the latest version.',newer:v=>'New version '+v+' is available!',noCheck:'Could not check — make sure you are online.',
  cpu:'Processor',disk:'Storage',mem:'Memory',gpu:'Graphics',connected:n=>n+' connected',battery:'battery',notFound:n=>n+' not found — check the laptop is on and on the same WiFi',needIp:n=>'Open the laptop list → + Add laptop',needIpT:n=>'Add a laptop from the laptop list first',
  act:{prev:'Previous track',play:'Play / pause',next:'Next track',voldown:'Volume −',volup:'Volume +',mute:'Mute',lock:'PC locked',shutdown:'Shutting down'},unsupported:n=>'Command not supported on '+n,saved:'Settings saved',
@@ -318,14 +315,13 @@ function cal(){const d=new Date(),y=d.getFullYear(),m=d.getMonth(),t=L();$('mon'
  for(let i=1;i<=days;i++)h+=`<span class="${i===d.getDate()?'now':''}">${i}</span>`;
  $('cal').innerHTML=h}
 
-/* ---------- To-do ---------- */
-let todos=ld('dash-todo',null);
-if(!Array.isArray(todos))todos=[{t:L().firstTodo,d:false}];
-const saveTodo=()=>st('dash-todo',todos);
-function drawTodo(){const t=L(),left=todos.filter(x=>!x.d).length;$('cnt').textContent=t.todo(left);
- $('todo').innerHTML=todos.length?todos.map((x,i)=>`<li class="${x.d?'done':''}"><button class="ck" data-n="${i}" aria-label="done"></button><span>${esc(x.t)}</span><button class="x" data-x="${i}" aria-label="delete">×</button></li>`).join(''):`<li class="empty">${esc(t.empty)}</li>`}
-$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('in').value.trim();if(!v)return;todos.push({t:v,d:false});$('in').value='';saveTodo();drawTodo()});
-$('todo').addEventListener('click',e=>{const c=e.target.dataset;if(c.n!=null){todos[c.n].d=!todos[c.n].d}else if(c.x!=null){todos.splice(c.x,1)}else return;saveTodo();drawTodo()});
+/* ---------- Apps berjalan ---------- */
+let appsKey='';
+function drawApps(d){const t=L(),a=d&&d.apps,b=cur?base(cur):'',key=JSON.stringify([cfg.lang,cur,!!d,a]);
+ if(key===appsKey)return;appsKey=key;
+ $('cnt').innerHTML=esc(t.apps)+(a?`<b>${a.length}</b>`:'');
+ $('apps').innerHTML=a&&a.length?a.map(x=>{const l=esc((x.name||'?').slice(0,1).toUpperCase());return `<li><span class="ic${x.icon?'':' no'}" data-l="${l}">${x.icon?`<img alt="" src="${esc(b+'/icon?id='+encodeURIComponent(x.id))}">`:l}</span><span>${esc(x.name)}</span></li>`}).join(''):`<li class="empty">${esc(!d?t.appsOff:!a?t.appsOld(nm(cur)):t.noApps)}</li>`}
+$('apps').addEventListener('error',e=>{const p=e.target.parentNode;if(e.target.tagName==='IMG'&&p){p.classList.add('no');p.textContent=p.dataset.l}},true);
 
 /* ---------- Sambungan laptop (senarai boleh tambah) ---------- */
 let cur=ld('dash-cur',null),lastStats=null,lastState='';const S={};
@@ -336,7 +332,7 @@ const base=id=>{let ip=(pc(id)?.ip||'').trim();if(!ip)return '';if(!/^https?:/.t
 async function get(id,path,ms=2500){const u=base(id);if(!u)throw 'noip';if(HTTPS_WEB)throw 'https';const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(u+path,{signal:c.signal,cache:'no-store'});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(tm)}}
 function pill(n,s,v,txt){const w=v==null?0:v;return `<div class="st"><span class="f" style="width:${w}%"></span><div><span>${n}</span><small>${esc(s)}</small></div><strong>${esc(txt??(v==null?'—':v+'%'))}</strong></div>`}
-function drawStats(d){const t=L();lastStats=d;$('stats').classList.toggle('off',!d);$('stats').classList.toggle('four',!!(d&&d.disk));
+function drawStats(d){const t=L();lastStats=d;drawApps(d);$('stats').classList.toggle('off',!d);$('stats').classList.toggle('four',!!(d&&d.disk));
  if(!d){$('stats').innerHTML=pill(t.cpu,'—',null)+pill(t.mem,'—',null)+pill(t.gpu,'—',null);return}
  const g=d.gpu||{},gl=cfg.lang==='en'?({'Tiada data GPU':'No GPU data','Suhu sistem':'System temperature'}[g.label]||g.label):g.label;$('stats').innerHTML=pill(t.cpu,d.cpu.label,d.cpu.pct)+(d.disk?pill(t.disk,d.disk.label,d.disk.pct):'')+pill(t.mem,d.mem.label,d.mem.pct)+pill(t.gpu,gl||'',g.pct,g.pct==null&&g.temp!=null?g.temp+'°C':null)}
 function setStatus(kind,d){const t=L(),n=nm(cur);lastState=kind;
@@ -476,7 +472,7 @@ function fit(){const r=document.documentElement,land=innerWidth>820&&innerWidth>
   const need=Math.max(m.scrollHeight/m.clientHeight,sd.scrollHeight/sd.clientHeight);if(need<=1.005)break;z=Math.max(.55,z/need);r.style.setProperty('--z',z.toFixed(3))}}
 let ft;addEventListener('resize',()=>{clearTimeout(ft);ft=setTimeout(fit,150)});
 /* ---------- Mula ---------- */
-function refreshAll(){applyLang();seg();applyMode();tick();cal();drawTodo();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
+function refreshAll(){applyLang();seg();applyMode();tick();cal();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
 refreshAll();seg();
 setInterval(tick,1000);setInterval(cal,60000);
 loop();setInterval(loop,2000);
