@@ -266,7 +266,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='1.9';
+const VER='1.9.1';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -399,8 +399,8 @@ function drawNow(d){const el=$('np'),t=L(),sup=!!d&&d.now!==undefined,was=el.cla
   else{const one=`<span>${esc(np.title)}${np.artist?` <i>· ${esc(np.artist)}</i>`:''}</span>`;
    if(!on)run.innerHTML=`<span>${esc(t.paused)}: ${one.slice(6)}`;
    else{run.innerHTML=one;const w=run.firstChild.offsetWidth,n=Math.ceil(run.parentNode.offsetWidth/w)+1;run.innerHTML=one.repeat(n);
-    /* 38 piksel sesaat, sama perlahan untuk tajuk pendek atau panjang */
-    run.style.setProperty('--w',-w+'px');run.style.animation=`npRun ${(w/38).toFixed(1)}s linear infinite`}}}
+    /* 41 piksel sesaat, sama perlahan untuk tajuk pendek atau panjang */
+    run.style.setProperty('--w',-w+'px');run.style.animation=`npRun ${(w/41).toFixed(1)}s linear infinite`}}}
  const ak=np&&np.art?cur+'|'+np.art:'';if(ak!==npArt||!$('npA').firstChild){npArt=ak;$('npA').innerHTML=NOTE;setHue(212);if(ak)loadArt(ak,base(cur)+'/art?k='+np.art)}
  wake()}
 function setHue(h){npH=h;$('np').style.setProperty('--h',h)}
