@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "2.3-ubuntu"
+VERSION = "2.4-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -258,6 +258,145 @@ def running_apps():
         out["ytmusic"] = {"id": "ytmusic", "name": "YouTube Music", "icon": True}
     _apps.update(at=time.monotonic(), list=sorted(out.values(), key=lambda a: a["name"].lower()))
     return _apps["list"]
+
+
+# ---------- Kawal tetingkap (melalui sambungan GNOME kecil) ----------
+EXT_ID = "miedash@abangmie"
+EXT_META = {"uuid": EXT_ID, "name": "MieDash", "version-name": "1",
+            "description": "Benarkan MieDash di tablet menunjuk, mengecilkan, membesarkan, menutup dan pin tetingkap.",
+            "shell-version": ["46", "47", "48", "49", "50", "51"], "url": "https://github.com/mohdrozaimi205/MieDash"}
+EXT_JS = """import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+const IFACE = `<node><interface name="org.abangmie.MieDash">
+<method name="List"><arg type="s" direction="out"/></method>
+<method name="Act"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+</interface></node>`;
+
+const isMax = w => typeof w.is_maximized === 'function' ? w.is_maximized() : w.get_maximized() === Meta.MaximizeFlags.BOTH;
+// GNOME 49 ke atas: maximize()/unmaximize() tanpa parameter
+const setMax = (w, on) => {
+    const f = on ? 'maximize' : 'unmaximize';
+    if (typeof w.is_maximized === 'function') w[f](); else w[f](Meta.MaximizeFlags.BOTH);
+};
+
+export default class MieDash extends Extension {
+    enable() {
+        this._bus = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
+        this._bus.export(Gio.DBus.session, '/org/abangmie/MieDash');
+    }
+
+    disable() {
+        this._bus?.unexport();
+        this._bus = null;
+    }
+
+    _windows() {
+        return global.get_window_actors().map(a => a.meta_window)
+            .filter(w => w && !w.is_skip_taskbar() && [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG].includes(w.get_window_type()));
+    }
+
+    List() {
+        const track = Shell.WindowTracker.get_default();
+        return JSON.stringify(this._windows().map(w => ({
+            id: String(w.get_id()), app: (track.get_window_app(w)?.get_id() ?? '').replace(/\\.desktop$/, ''),
+            wm: w.get_wm_class() ?? '', title: w.get_title() ?? '', pid: w.get_pid(), used: w.get_user_time(),
+            min: w.minimized, max: isMax(w), pin: w.is_above(), focus: w.has_focus(), canMax: w.can_maximize(),
+        })));
+    }
+
+    Act(id, what) {
+        const w = this._windows().find(x => String(x.get_id()) === id);
+        if (!w) return false;
+        switch (what) {
+        case 'show': Main.activateWindow(w); break;
+        case 'min': w.minimize(); break;
+        case 'max': if (w.minimized) w.unminimize(); setMax(w, true); Main.activateWindow(w); break;
+        case 'unmax': setMax(w, false); break;
+        case 'pin': w.make_above(); break;
+        case 'unpin': w.unmake_above(); break;
+        case 'close': w.delete(global.get_current_time()); break;
+        default: return false;
+        }
+        return true;
+    }
+}
+"""
+
+
+def setup_extension():
+    """Pasang & hidupkan sambungan. GNOME hanya memuatkannya selepas log keluar dan log masuk semula."""
+    if "GNOME" not in os.environ.get("XDG_CURRENT_DESKTOP", "") or not shutil.which("gsettings"):
+        return
+    folder = f"{HOME}/.local/share/gnome-shell/extensions/{EXT_ID}"
+    for name, text in (("metadata.json", json.dumps(EXT_META, indent=2)), ("extension.js", EXT_JS)):
+        path = os.path.join(folder, name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                if f.read() == text:
+                    continue
+        except OSError:
+            pass
+        os.makedirs(folder, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    mark = os.path.join(DATA, "sambungan-siap")
+    if os.path.exists(mark):   # jika pengguna mematikannya sendiri, jangan hidupkan semula
+        return
+    code, out = run(["gsettings", "get", "org.gnome.shell", "enabled-extensions"])
+    if code:
+        return
+    now = re.findall(r"'([^']+)'", out)
+    if EXT_ID not in now:
+        run(["gsettings", "set", "org.gnome.shell", "enabled-extensions", str(now + [EXT_ID])])
+    if EXT_ID in run(["gsettings", "get", "org.gnome.shell", "enabled-extensions"])[1]:
+        os.makedirs(DATA, exist_ok=True)
+        open(mark, "w").close()
+
+
+def shell_call(method, *args):
+    """Panggil sambungan. None = belum aktif (atau skrin PC berkunci)."""
+    code, out = run(["busctl", "--user", "--json=short", "call", "org.gnome.Shell", "/org/abangmie/MieDash",
+                     "org.abangmie.MieDash", method, *args], timeout=2)
+    try:
+        return json.loads(out)["data"][0] if code == 0 else None
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
+def window_app(w):
+    """Padankan satu tetingkap dengan id app dalam senarai Apps berjalan."""
+    pr = ytm_proc()
+    if pr and (w["pid"] == pr.pid or w["wm"].startswith("chrome-music.youtube.com")):
+        return "ytmusic"
+    known = desktops()
+    if known.get(w["app"]):
+        return w["app"]
+    i = app_of_pid(w["pid"])
+    if i:
+        return i
+    return next((k for k, v in known.items() if v and w["wm"] and w["wm"].lower() in (k.lower(), v[0].lower())), "")
+
+
+def windows_of(app):
+    raw = shell_call("List")
+    if raw is None:
+        return None
+    ws = [w for w in json.loads(raw) if window_app(w) == app]
+    ws.sort(key=lambda w: (w["focus"], w["used"]), reverse=True)
+    return [{k: w[k] for k in ("id", "title", "min", "max", "pin", "canMax")} for w in ws]
+
+
+def window_act(app, wid, what):
+    ws = windows_of(app)
+    if not ws or wid not in [w["id"] for w in ws]:
+        return False
+    if what not in ("show", "min", "max", "unmax", "pin", "unpin", "close"):
+        return False
+    return shell_call("Act", "ss", wid, what) is True
 
 
 def disk_of(dev):
@@ -731,6 +870,13 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/cmd":
             a = parse_qs(u.query).get("a", [""])[0]
             return self.send_json({"ok": do_cmd(a), "a": a})
+        if u.path == "/win":
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            ok = window_act(q.get("app", ""), q.get("id", ""), q["do"]) if "do" in q else True
+            if "do" in q:
+                time.sleep(.35)   # beri masa animasi tetingkap
+            ws = windows_of(q.get("app", ""))
+            return self.send_json({"ok": ok, "ready": ws is not None, "windows": ws or []})
         if u.path == "/art":
             a = art_image(parse_qs(u.query).get("k", [""])[0])
             if a:
@@ -808,6 +954,7 @@ def main():
     threading.Thread(target=net_loop, daemon=True).start()
     try:
         setup_netflix()
+        setup_extension()
     except OSError:
         pass
     threading.Thread(target=watch_self, daemon=True).start()
