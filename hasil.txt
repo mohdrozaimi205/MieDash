@@ -1,0 +1,21 @@
+GNOME Shell 50.1
+ping: {"app": "miedash", "name": "PC Ubuntu", "v": "2.4-ubuntu"}
+fail: /tmp/home/.local/share/miedash/sambungan-siap /tmp/home/.local/share/gnome-shell/extensions/miedash@abangmie/extension.js 
+gsettings: true 
+enabled: ['miedash@abangmie']
+sambungan: miedash@abangmie   Name: MieDash   Description: Benarkan MieDash di tablet menunjuk, mengecilkan, membesarkan, menutup dan pin tetingkap.   Path: /tmp/home/.local/share/gnome-shell/extensions/miedash@abangmie   URL: https://github.com/mohdrozaimi205/MieDash   Version: 1   Enabled: Yes   State: ACTIVE 
+wl=wayland-0
+List: {"type":"s","data":["[{\"id\":\"2467355351\",\"app\":\"org.gnome.Calculator\",\"wm\":\"org.gnome.Calculator\",\"title\":\"Calculator\",\"pid\":12384,\"used\":893879,\"min\":false,\"max\":false,\"pin\":false,\"focus\":false,\"canMax\":true},{\"id\":\"2467355350\",\"app\":\"org.gnome.TextEditor\",\"wm\":\"org.gnome.TextEditor\",\"title\":\"New Document (Draft) - Text Editor\",\"pid\":12385,\"used\":893869,\"min\":false,\"max\":false,\"pin\":false,\"focus\":false,\"canMax\":true}]"]}
+win: {"ok": true, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": false, "max": false, "pin": false, "canMax": true}]}
+win2: {"ok": true, "ready": true, "windows": [{"id": "2467355350", "title": "New Document (Draft) - Text Editor", "min": false, "max": false, "pin": false, "canMax": true}]}
+min: {"ok": true, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": true, "max": false, "pin": false, "canMax": true}]}
+show: {"ok": true, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": false, "max": false, "pin": false, "canMax": true}]}
+pin: {"ok": true, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": false, "max": false, "pin": true, "canMax": true}]}
+unpin: {"ok": true, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": false, "max": false, "pin": false, "canMax": true}]}
+editor max: {"ok": true, "ready": true, "windows": [{"id": "2467355350", "title": "New Document (Draft) - Text Editor", "min": false, "max": true, "pin": false, "canMax": true}]}
+editor unmax: {"ok": true, "ready": true, "windows": [{"id": "2467355350", "title": "New Document (Draft) - Text Editor", "min": false, "max": false, "pin": false, "canMax": true}]}
+editor close: {"ok": true, "ready": true, "windows": []}
+salah app: {"ok": false, "ready": true, "windows": []}
+arahan pelik: {"ok": false, "ready": true, "windows": [{"id": "2467355351", "title": "Calculator", "min": false, "max": false, "pin": false, "canMax": true}]}
+close: {"ok": true, "ready": true, "windows": []}
+akhir: {"ok": true, "ready": true, "windows": []}

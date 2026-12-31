@@ -1,0 +1,7 @@
+1798723220.612 GetAll /org/freedesktop/login1 org.freedesktop.login1.Manager
+1798723220.837 Inhibit "sleep" "GNOME Shell" "GNOME needs to save screen time data" "delay"
+1798723220.856 GetAll /org/freedesktop/login1 org.freedesktop.login1.Manager
+1798723220.856 Inhibit "sleep" "UPower" "Pause device polling" "delay"
+1798723221.039 GetUser 0
+1798723221.039 GetUser raised: can only concatenate str (not "dbus.UInt32") to str
+1798723221.479 Inhibit "sleep" "ModemManager" "ModemManager needs to reset devices" "delay"

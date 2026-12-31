@@ -1,0 +1,40 @@
+GNOME Shell-Message: 13:20:20.877: Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+WARNING: Glycin running without sandbox.
+
+(gnome-shell:11965): GNOME Shell-CRITICAL **: 13:20:21.084: Could not get a proxy for user 0: Gio.IOErrorEnum: GDBus.Error:org.freedesktop.DBus.Python.TypeError: Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/dbus/service.py", line 712, in _message_cb
+    retval = candidate_method(self, *args, **keywords)
+  File "/usr/lib/python3/dist-packages/dbusmock/mockobject.py", line 496, in <lambda>
+    method = lambda self, *args, **kwargs: DBusMockObject.mock_method(  # noqa: E731
+                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+        self, interface, name, in_sig, *args, **kwargs
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3/dist-packages/dbusmock/mockobject.py", line 778, in mock_method
+    raise e
+  File "/usr/lib/python3/dist-packages/dbusmock/mockobject.py", line 773, in mock_method
+    exec(code, globals(), loc)  # pylint: disable=exec-used
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 1, in <module>
+TypeError: can only concatenate str (not "dbus.UInt32") to str
+
+
+Stack trace:
+  asyncCallback@resource:///org/gnome/gjs/modules/core/overrides/Gio.js:115:23
+  @resource:///org/gnome/shell/ui/init.js:20:20
+  
+GNOME Shell-Message: 13:20:21.085: Error looking up permission: GDBus.Error:org.freedesktop.portal.Error.NotFound: No entry for geolocation
+
+(gnome-shell:11965): GNOME Shell-WARNING **: 13:20:21.085: Failed to start state machine: can't access property "connectObject", this._loginUser is null
+GNOME Shell-Message: 13:20:21.157: Failed to register AuthenticationAgent
+** Message: 13:20:21.205: Failed to start camera monitor
+GNOME Shell-Message: 13:20:21.241: Error calling StartServiceByName for org.freedesktop.UPower.PowerProfiles: Launch helper exited with unknown return code 1
+GNOME Shell-Message: 13:20:21.460: GNOME Shell started at Thu Dec 31 2026 13:20:20 GMT+0000 (Coordinated Universal Time)
+GNOME Shell-Message: 13:20:21.475: Registering display with GDM
+GNOME Shell-Message: 13:20:21.480: Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+
+(gnome-shell:11965): libmutter-WARNING **: 13:20:44.634: Tried to ping window W0 (New Document (Draft) - Text Editor) with a bad serial! Not allowed.
+
+(gnome-shell:11965): libmutter-WARNING **: 13:20:46.762: Tried to ping window W1 (Calculator) with a bad serial! Not allowed.
+** Message: 13:20:48.141: Shutting down GNOME Shell

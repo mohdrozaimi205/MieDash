@@ -1,0 +1,14 @@
+
+(gnome-calculator:12384): Adwaita-WARNING **: 13:20:32.354: The resource style-dark.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+
+(gnome-calculator:12384): Adwaita-WARNING **: 13:20:32.354: The resource style-hc.css is deprecated and shouldn't be used anymore. Use style.css with media queries instead.
+
+** (gnome-calculator:12384): WARNING **: 13:20:32.378: imf-provider.vala:100: Failed to read exchange rates: Failed to open file “/tmp/home/.cache/gnome-calculator/rms_five.xls”: No such file or directory
+
+** (gnome-calculator:12384): WARNING **: 13:20:32.378: currency-provider.vala:105: Cannot use United Nations Treasury rates as we don't have USD rate yet, retrying
+
+** (gnome-calculator:12384): WARNING **: 13:20:32.378: currency-provider.vala:105: Cannot use European Central Bank rates as we don't have EUR rate yet, retrying
+
+** (gnome-calculator:12384): WARNING **: 13:20:32.378: currency-provider.vala:105: Cannot use Bank of Canada rates as we don't have CAD rate yet, retrying
+
+** (gnome-calculator:12384): WARNING **: 13:20:33.545: currency-provider.vala:105: Cannot use European Central Bank rates as we don't have EUR rate yet, retrying
