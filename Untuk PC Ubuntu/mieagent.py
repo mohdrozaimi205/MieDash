@@ -351,8 +351,8 @@ def setup_extension():
         return
     now = re.findall(r"'([^']+)'", out)
     if EXT_ID not in now:
-        code, _ = run(["gsettings", "set", "org.gnome.shell", "enabled-extensions", str(now + [EXT_ID])])
-    if code == 0:
+        run(["gsettings", "set", "org.gnome.shell", "enabled-extensions", str(now + [EXT_ID])])
+    if EXT_ID in run(["gsettings", "get", "org.gnome.shell", "enabled-extensions"])[1]:
         os.makedirs(DATA, exist_ok=True)
         open(mark, "w").close()
 
