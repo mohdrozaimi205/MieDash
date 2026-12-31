@@ -4,7 +4,9 @@ export XDG_RUNTIME_DIR=/tmp/rt XDG_CURRENT_DESKTOP=ubuntu:GNOME XDG_SESSION_TYPE
 gnome-shell --version | tee -a $R
 A="Untuk PC Ubuntu"; C="curl -s localhost:5005"
 start(){ gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 > $OUT/shell.log 2>&1 & S=$!; sleep 12; }
-(cd "$A"; exec python3 mieagent.py --no-browser) > $OUT/agent.log 2>&1 & sleep 3
+(cd "$A"; exec python3 mieagent.py --no-browser) > $OUT/agent.log 2>&1 & sleep 8
+log "ping: $($C/ping)"; log "fail: $(find $HOME -name '*sambungan*' -o -name 'extension.js' | tr '\n' ' ')"
+log "gsettings: $(gsettings writable org.gnome.shell enabled-extensions 2>&1) $(env | grep -E 'GSETTINGS|DCONF' | tr '\n' ' ')"
 log "enabled: $(gsettings get org.gnome.shell enabled-extensions)"
 start
 log "sambungan: $(gnome-extensions info miedash@abangmie 2>&1 | tr '\n' ' ')"
