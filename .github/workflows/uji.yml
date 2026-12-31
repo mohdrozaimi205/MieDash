@@ -10,8 +10,8 @@ jobs:
       - run: |
           mkdir -p out; chmod +x uji/uji.sh
           docker run --rm -v "$PWD:/w" -w /w -e OUT=/w/out ubuntu:26.04 bash -c '
-            export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq gnome-shell gnome-calculator gnome-text-editor python3-psutil playerctl systemd dbus dbus-daemon curl libglib2.0-bin libgl1-mesa-dri >/w/out/apt.log 2>&1; tail -3 /w/out/apt.log
-            mkdir -p /run/dbus; dbus-daemon --system --fork; timeout 180 dbus-run-session -- bash uji/uji.sh' || true
+            export DEBIAN_FRONTEND=noninteractive; apt-get update -qq; apt-get install -y -qq gnome-shell gnome-calculator gnome-text-editor python3-psutil playerctl systemd dbus dbus-daemon curl libglib2.0-bin libgl1-mesa-dri dconf-gsettings-backend dconf-service python3-dbusmock >/w/out/apt.log 2>&1; tail -3 /w/out/apt.log
+            mkdir -p /run/dbus; dbus-daemon --system --fork; python3 -m dbusmock --system --template logind >/w/out/logind.log 2>&1 & sleep 3; timeout 180 dbus-run-session -- bash uji/uji.sh' || true
           sudo chmod -R a+rwX out; tail -40 out/shell.log | cut -c1-300 > out/shell-tail.txt; rm -f out/apt.log; ls -la out
       - uses: peaceiris/actions-gh-pages@v4
         with: { github_token: "${{ secrets.GITHUB_TOKEN }}", publish_dir: ./out, publish_branch: apk-out, force_orphan: true }
