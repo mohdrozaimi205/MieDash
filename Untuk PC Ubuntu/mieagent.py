@@ -273,7 +273,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const IFACE = `<node><interface name="org.abangmie.MieDash">
 <method name="List"><arg type="s" direction="out"/></method>
-<method name="Act"><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
+<method name="Act"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="b" direction="out"/></method>
 </interface></node>`;
 
 const isMax = w => typeof w.is_maximized === 'function' ? w.is_maximized() : w.get_maximized() === Meta.MaximizeFlags.BOTH;
@@ -302,14 +302,14 @@ export default class MieDash extends Extension {
     List() {
         const track = Shell.WindowTracker.get_default();
         return JSON.stringify(this._windows().map(w => ({
-            id: w.get_id(), app: (track.get_window_app(w)?.get_id() ?? '').replace(/\\.desktop$/, ''),
+            id: String(w.get_id()), app: (track.get_window_app(w)?.get_id() ?? '').replace(/\\.desktop$/, ''),
             wm: w.get_wm_class() ?? '', title: w.get_title() ?? '', pid: w.get_pid(), used: w.get_user_time(),
             min: w.minimized, max: isMax(w), pin: w.is_above(), focus: w.has_focus(), canMax: w.can_maximize(),
         })));
     }
 
     Act(id, what) {
-        const w = this._windows().find(x => x.get_id() === id);
+        const w = this._windows().find(x => String(x.get_id()) === id);
         if (!w) return false;
         switch (what) {
         case 'show': Main.activateWindow(w); break;
@@ -392,11 +392,11 @@ def windows_of(app):
 
 def window_act(app, wid, what):
     ws = windows_of(app)
-    if not ws or not wid.isdigit() or int(wid) not in [w["id"] for w in ws]:
+    if not ws or wid not in [w["id"] for w in ws]:
         return False
     if what not in ("show", "min", "max", "unmax", "pin", "unpin", "close"):
         return False
-    return shell_call("Act", "us", wid, what) is True
+    return shell_call("Act", "ss", wid, what) is True
 
 
 def disk_of(dev):
