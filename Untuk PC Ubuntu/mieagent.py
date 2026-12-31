@@ -14,7 +14,7 @@ import psutil
 
 PORT = 5005
 IS_WIN = os.name == "nt"
-VERSION = "2.2-ubuntu"
+VERSION = "2.3-ubuntu"
 NAME = os.environ.get("MIEDASH_NAME") or ("Laptop L" if IS_WIN else "PC Ubuntu")
 NOWIN = 0x08000000 if IS_WIN else 0  # CREATE_NO_WINDOW
 
@@ -539,6 +539,8 @@ def player_source(p):
     site = next((n for h, n in SITES.items() if host == h or host.endswith("." + h)), None)
     known, base = desktops(), p["inst"].split(".")[0].lower()
     i = app_of_pid(m.group(1)) if m else None
+    if m and not i and pr and not site:   # Chrome tanpa app = tetingkap yang dibuka oleh agent
+        return "ytmusic", "YouTube Music"
     if not i:
         i = next((k for k, v in known.items() if v and base in (k.lower(), k.lower().split(".")[-1], v[0].lower())), None)
     if not site and re.search(r"\bnetflix\b", p["title"], re.I):

@@ -55,6 +55,7 @@ button,input,select{font:inherit}
 <style>
 .fc{position:relative;color:var(--ink)}
 #line{width:100%;height:min(84px,10vh);display:block}
+@media(min-width:821px) and (orientation:landscape){.src{white-space:nowrap}}
 .hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:4px;text-align:center}
 .bar{height:min(96px,11vh);width:14px;margin:0 auto;border-radius:8px;background:var(--barbg);display:flex;align-items:flex-end;overflow:hidden}
 .bar i{display:block;width:100%;background:var(--barfg);border-radius:8px}
@@ -278,7 +279,7 @@ a.st-link{color:inherit;text-decoration:underline}
 
 <script>
 {
-const VER='2.1';
+const VER='2.1.1';
 const APP=window.MieApp||null;
 const IN_APP=/MieDashApp/.test(navigator.userAgent);
 const HTTPS_WEB=location.protocol==='https:'&&!IN_APP;
@@ -406,7 +407,10 @@ const SKIP={prev:TEN('M12 4V1L7 5l5 4V6a7 7 0 1 1-7 7H3a9 9 0 1 0 9-9z'),next:TE
 let npSrc='',npKey='',npArt='',np=null,npH=212;
 function drawNow(d){const el=$('np'),t=L(),sup=!!d&&d.now!==undefined,was=el.classList.contains('on');
  el.classList.toggle('on',sup);if(sup!==was)fit();
- np=sup&&d.now?{...d.now,at:Date.now()}:null;const on=!!(np&&np.play);el.classList.toggle('play',on);
+ np=sup&&d.now?{...d.now,at:Date.now()}:null;
+ /* Chrome tanpa nama app = tetingkap YouTube Music yang dibuka oleh agent */
+ if(np&&np.src==='Chromium'&&(d.apps||[]).some(x=>x.id==='ytmusic')){np.src='YouTube Music';np.srcId='ytmusic'}
+ const on=!!(np&&np.play);el.classList.toggle('play',on);
  if(sup&&playing!==on){playing=on;$('pi').innerHTML=PI(on)}
  if(!sup){npKey='';if(npSrc){npSrc='';const B=document.querySelectorAll('.media button');B[0].innerHTML=TRK.prev;B[2].innerHTML=TRK.next;B[0].classList.remove('dim');B[2].classList.remove('dim')}return}
  const key=JSON.stringify([cfg.lang,cur,on,np&&np.title,np&&np.artist,np&&np.locked]);
@@ -570,6 +574,11 @@ function start(){load(ZMAP[cfg.city]||ZMAP.WLY01)}
 function fit(){const r=document.documentElement,land=innerWidth>820&&innerWidth>innerHeight;r.style.setProperty('--z',1);if(!land)return;
  let z=1;for(let i=0;i<4;i++){const m=document.querySelector('.main'),sd=document.querySelector('.side');
   const need=Math.max(m.scrollHeight/m.clientHeight,sd.scrollHeight/sd.clientHeight);if(need<=1.005)break;z=Math.max(.55,z/need);r.style.setProperty('--z',z.toFixed(3))}}
+/* Kandungan boleh meninggi selepas dibuka (cuaca, stats, jalur lagu): muatkan semula setiap kali terlebih */
+let fq=0;const over=()=>['.main','.side'].some(q=>{const e=document.querySelector(q);return e.scrollHeight>e.clientHeight*1.005+1});
+const refit=()=>{if(!fq)fq=requestAnimationFrame(()=>{fq=0;if(over())fit()})};
+if(window.ResizeObserver){const ro=new ResizeObserver(refit);document.querySelectorAll('.main>*,.side>*').forEach(e=>ro.observe(e))}
+setInterval(refit,3000);
 let ft;addEventListener('resize',()=>{clearTimeout(ft);ft=setTimeout(fit,150)});
 /* ---------- Mula ---------- */
 function refreshAll(){applyLang();seg();applyMode();tick();cal();drawStats(lastStats);if(lastState)setStatus(lastState,lastStats);if(lastWx)show(lastWx,lastPlace,lastSample);else $('cond').textContent=L().loading}
